@@ -81,7 +81,7 @@ test('Central Eye parcel merge records a rider transfer when SPX reports a diffe
 
 test('Central Eye parcel identity merges on Order ID aliases with Tracking Number fallback',()=>{
   assert.match(core,/function badocParcelOrderId\(row\)/);
-  assert.match(core,/const aliases=\[\],tn=spxTN\(r\),oid=badocParcelOrderId\(r\)/);
+  assert.match(core,/const out=\[\],tn=spxTN\(r\),oid=badocParcelOrderId\(r\)/);
   assert.match(core,/const aliases=\[\];const tn=spxTN\(r\),oid=badocParcelOrderId\(r\)/);
 });
 
