@@ -727,8 +727,7 @@
     }
   }
 
-  // Capture the previous export snapshot before the dashboard replaces it,
-  // then request the separate Assignment Task mapping automatically.
+  // Capture the previous OnHold export snapshot before the dashboard replaces it.
   window.addEventListener("message", event => {
     const message = event?.data;
     if (message?.type !== "BADOC_ASSIGNED_ONHOLD_TODAY_COMPLETE") return;
@@ -791,10 +790,14 @@
         if (button) button.disabled = false;
         const assignedSource = message.assignedTimeFilterSource || "SPX export request";
         const statusSource = message.statusFilterSource || "SPX export request";
+        const summary = currentOnholdVerificationSummary(String(message.selectedDate || todayManilaKey()));
         setActualOnholdSyncStatus(
-          rows.length.toLocaleString() + " unique OnHold parcel(s) saved locally for " +
+          rows.length.toLocaleString() + " unique OnHold parcel(s) saved for " +
           String(message.selectedDate || "") + " · Assigned Time: " + assignedSource +
-          " · Status 5: " + statusSource
+          " · Status 5: " + statusSource + " · rider identity found on " +
+          summary.verified.toLocaleString() + "/" + summary.total.toLocaleString() +
+          " current OnHold parcel(s) · " + summary.unresolved.toLocaleString() + " unresolved.",
+          summary.unresolved > 0
         );
         window.__badocRenderActualScannedByRiders?.();
       } catch (error) {
