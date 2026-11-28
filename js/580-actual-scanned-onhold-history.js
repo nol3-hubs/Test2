@@ -631,7 +631,6 @@
         date: record.date, actualId: record.actualId, actualName: record.actualName, hasScanner: record.hasScanner
       }))).length;
       const unresolvedVerifiedCount = Math.max(0, currentCount - verifiedCurrentCount);
-      const taskIndex = assignmentTaskIndexForDate(selectedFilters().date === ALL_DATES_VALUE ? todayManilaKey() : (selectedFilters().date || todayManilaKey()));
       note.textContent = currentRows.filter(record => record.hasScanner).length.toLocaleString() +
         ' current scanned parcel(s); ' + currentCount.toLocaleString() + ' current OnHold (' +
         verifiedCurrentCount.toLocaleString() + ' verified, ' + unresolvedVerifiedCount.toLocaleString() + ' unverified). ' +
