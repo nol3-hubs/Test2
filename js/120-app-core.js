@@ -185,6 +185,13 @@ async function importParcelCsvText(text,fileName="export_forward_order.csv",sour
     if(!/SPX|Tracking|Order|Status/i.test(header))throw Error("The SPX export contains no parcel rows and its CSV header could not be recognized.");
     // A header-only CSV is a valid zero-result export (common for OnHold).
     // Keep the existing parcel batches unchanged and report a successful no-op.
+    try {
+      if(/^spx-delivery$/i.test(String(source||""))) {
+        window.dispatchEvent(new CustomEvent("badoc:parcel-data-updated", {
+          detail:{source:String(source),fileName:String(fileName||""),rows:0,empty:true}
+        }));
+      }
+    } catch (_) {}
     return {total:0,added:0,updated:0,duplicates:0,name:fileName,persisted:true,warnings:["SPX returned no matching parcel rows; existing Parcel Count data was left unchanged."]};
   }
 
