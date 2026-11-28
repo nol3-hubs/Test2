@@ -18,6 +18,14 @@ function value(row,names){
   }
   return "";
 }
+function fieldNameSource(row,names){
+  const keys=Object.keys(row||{});
+  for(const name of names){
+    const wanted=key(name),found=keys.find(candidate=>key(candidate)===wanted&&String(row[candidate]??"").trim());
+    if(found)return found;
+  }
+  return "";
+}
 function trackingNumber(row){
   // Prefer the shared SPX normalizer, but keep the row usable when that
   // helper is unavailable or a particular export uses a different header.
@@ -125,13 +133,14 @@ function build(){
   sourceRows.forEach(row=>{
     const tn=trackingNumber(row);
     const tnKey=key(tn);if(!tnKey||seen.has(tnKey))return;seen.add(tnKey);
-    // Deliberately exclude "Assigned Rider" fields: they describe the plan, not who scanned the parcel.
+    // Central Eye normalizes the SPX parcel-export Assigned Rider column as driverName.
+    // This is different from the planned town assignment calculated below.
     const rawDriverId=value(row,["Driver ID","Rider ID","Delivery Driver ID","Delivery Rider ID","Last Mile Driver ID","LM Driver ID","Scan Driver ID","Actual Driver ID","Courier ID"]);
     // SPX uses 0 / blank-like values as an unassigned driver placeholder.
     // Never turn that placeholder into a real "Driver 0" rider.
     const invalidDriverValue=v=>/^(?:0+|N\/?A|NONE|NULL|UNKNOWN|UNASSIGNED|-)$/i.test(String(v||"").trim());
     const driverId=invalidDriverValue(rawDriverId)?"":rawDriverId;
-    const rawSourceName=value(row,["Driver Name","Rider Name","Delivery Driver Name","Delivery Rider Name","Last Mile Driver Name","LM Driver Name","Scan Driver Name","Actual Driver Name","Courier Name","Driver","Rider"]);
+    const rawSourceName=value(row,["Driver Name","Rider Name","Courier","Courier Name","Assigned Rider","Driver"]);
     const sourceName=invalidDriverValue(rawSourceName)?"":rawSourceName;
     const rider=(driverId&&roster.byId.get(key(driverId)))||(sourceName&&roster.byName.get(key(sourceName)))||null;
     const actualId=driverId||String(rider?.["Driver ID"]||"").trim();
@@ -160,6 +169,8 @@ function build(){
       row:row,tn:tn,orderId:value(row,["Order ID","Shopee Order SN","Order SN","Order Number"]),
       town:town,townKey:norm(town),actualId:actualId,actualName:actualName||(actualId?"Driver "+actualId:"Unidentified"),
       riderKey:riderKey,hasScanner:hasScanner,vehicle:vehicleType,assigned:assigned,
+      riderSource:fieldNameSource(row,["Driver Name","Rider Name","Courier","Courier Name","Assigned Rider","Driver"]),
+      riderTransfers:Array.isArray(row?._badocActualRiderTransfers)?row._badocActualRiderTransfers:[],
       comparison:comparison,status:displayStatus,onhold:onhold,delivered:delivered,
       delivering:delivering,area:String(row?._area||"").trim().toUpperCase(),
       date:activityDate(onhold?(onholdRowsByTn.get(tnKey)||row):row,activityStatusKey)
@@ -279,7 +290,9 @@ function render(){
       byId("actualScannedDetailBody").innerHTML=detailRows.slice(0,500).map(r=>{
         const cl=r.comparison==="Mismatch"?"mismatch":(r.comparison==="Match"?"match":"unplanned");
         return '<tr><td>'+esc(r.orderId||"—")+'</td><td>'+esc(r.tn)+'</td><td>'+esc(r.town||"—")+'</td>'+
-          '<td>'+esc(r.status)+'</td><td>'+esc(r.actualName)+'</td><td>'+esc(r.assigned||"Not assigned")+'</td>'+
+          '<td>'+esc(r.status)+'</td><td>'+esc(r.actualName)+'</td>'+
+          '<td>'+esc(r.riderTransfers.map(t=>(t.fromDriverName||t.fromDriverId||"Unknown")+" → "+(t.toDriverName||t.toDriverId||"Unknown")).join(" · ")||"No recorded transfer")+'</td>'+
+          '<td>'+esc(r.assigned||"Not assigned")+'</td>'+
           '<td><span class="actual-scan-pill '+cl+'">'+esc(r.comparison)+'</span></td></tr>';
       }).join("")||'<tr><td colspan="7" class="actual-scan-empty">No parcel details.</td></tr>';
       byId("actualScannedDetailNote").textContent=detailRows.length>500?"Showing first 500 of "+detailRows.length.toLocaleString()+" matching parcels.":"Parcel details for the selected rider.";
@@ -288,9 +301,55 @@ function render(){
   root.__actualCsv=rows.map(r=>({
     "Order ID":r.orderId,"SPX Tracking Number":r.tn,"Town":r.town,"Activity Date":r.date,
     "Status":r.status,"Actual Rider":r.actualName,"Actual Rider ID":r.actualId,
+    "Rider Source":r.riderSource||"",
+    "Rider Transfer History":r.riderTransfers.map(t=>
+      [t.fromDriverName||t.fromDriverId||"Unknown",t.toDriverName||t.toDriverId||"Unknown",t.at||"",t.source||""].join(" → ")
+    ).join(" | "),
     "Vehicle":r.vehicle,"Assigned Rider":r.assigned,"Assignment Result":r.comparison
   }));
 }
+let spxRiderSyncPending=false;
+function startSpxRiderSync(){
+  const button=byId("actualScannedRiderSyncBtn");
+  const status=byId("actualScannedRiderSyncStatus");
+  if(spxRiderSyncPending)return;
+  if(typeof window.__badocSyncCombinedDeliveryStatuses!=="function"){
+    if(status)status.textContent="Combined SPX delivery sync is unavailable. Refresh Test2 and retry.";
+    return;
+  }
+  spxRiderSyncPending=true;
+  if(button){button.disabled=true;button.textContent="Requesting SPX Rider Data…";}
+  if(status)status.textContent="Requesting SPX Forward Order statuses 2, 4 and 5. The parcel rows will be merged by Order ID / Tracking Number.";
+  Promise.resolve(window.__badocSyncCombinedDeliveryStatuses()).then(result=>{
+    if(result?.ok===false){
+      spxRiderSyncPending=false;
+      if(button){button.disabled=false;button.textContent="↻ Sync SPX Rider Data";}
+      if(status)status.textContent=result.message||"SPX rider data sync did not start.";
+    }
+  }).catch(error=>{
+    spxRiderSyncPending=false;
+    if(button){button.disabled=false;button.textContent="↻ Sync SPX Rider Data";}
+    if(status)status.textContent=error?.message||String(error);
+  });
+}
+byId("actualScannedRiderSyncBtn")?.addEventListener("click",startSpxRiderSync);
+window.addEventListener("badoc:parcel-data-updated",event=>{
+  if(event.detail?.source!=="spx-delivery")return;
+  spxRiderSyncPending=false;
+  const button=byId("actualScannedRiderSyncBtn"),status=byId("actualScannedRiderSyncStatus");
+  if(button){button.disabled=false;button.textContent="↻ Sync SPX Rider Data";}
+  if(status)status.textContent=event.detail?.empty
+    ?"SPX returned zero parcel rows for statuses 2, 4 and 5; existing rider data was kept."
+    :"SPX parcel rows imported and merged. Rider identities are retained when later status rows are blank.";
+  if(byId("actualScannedByRiders")?.classList.contains("active"))render();
+});
+window.addEventListener("badoc:parcel-data-sync-error",event=>{
+  if(event.detail?.source!=="spx-delivery")return;
+  spxRiderSyncPending=false;
+  const button=byId("actualScannedRiderSyncBtn"),status=byId("actualScannedRiderSyncStatus");
+  if(button){button.disabled=false;button.textContent="↻ Sync SPX Rider Data";}
+  if(status)status.textContent="SPX rider data sync failed: "+String(event.detail?.message||"Unknown error");
+});
 window.__badocRenderActualScannedByRiders=render;
 // Shared read-only data contract for EOD Data: use the exact same deduplicated
 // Parcel Count rows and actual scanner attribution as the Actual Scanned page.

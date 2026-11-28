@@ -439,8 +439,9 @@
       <h2>Actual Scanned by Riders</h2>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
         <span class="hint" id="actualScannedSourceStatus">Waiting for Parcel Count data</span>
+        <button class="btn secondary" type="button" id="actualScannedRiderSyncBtn">↻ Sync SPX Rider Data</button>
         <button class="btn secondary" type="button" id="actualScannedOnholdSyncBtn">↻ Sync OnHold from SPX</button>
-        <button class="btn secondary" type="button" id="actualScannedOnholdVerifyBtn">Verify Riders from SPX</button>
+        <span class="hint" id="actualScannedRiderSyncStatus" aria-live="polite">SPX Delivering / Delivered / OnHold not yet synced</span>
         <span class="hint" id="actualScannedOnholdSyncStatus" aria-live="polite">OnHold snapshot not synced yet</span>
       </div>
     </div>
@@ -452,7 +453,7 @@
       <div class="kpi"><div class="num" id="actualScannedFlexi">0</div><div class="lab">FLEXI</div></div>
       <div class="kpi"><div class="num" id="actualScannedMismatches">0</div><div class="lab">RIDER MISMATCHES</div></div>
     </div>
-    <p class="actual-scan-note" id="actualScannedNote">Actual workload is read from parcel and OnHold events. The app automatically requests today's Assignment Task data from SPX to resolve missing rider identities; planned town assignments are never treated as scan proof.</p>
+    <p class="actual-scan-note" id="actualScannedNote">Actual rider identity comes from SPX parcel fields and is retained across Delivering / Delivered / OnHold status exports. Rider changes are recorded per parcel; town-plan assignments are used only for comparison.</p>
   </div>
   <div class="section">
     <div class="actual-scan-section-head"><h2>Actual Rider Workload</h2><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn secondary" type="button" id="actualScanReset">Reset Filters</button><button class="btn secondary" type="button" id="actualScannedExport">Export Filtered CSV</button></div></div>
@@ -480,7 +481,7 @@
   <div class="section actual-scan-detail" id="actualScannedDetail" hidden>
     <div class="actual-scan-section-head"><h2 id="actualScannedDetailTitle">Rider Parcels</h2><button type="button" class="btn secondary" id="actualScannedDetailClose">Close</button></div>
     <div class="actual-scan-table-wrap"><table class="actual-scan-table">
-      <thead><tr><th>ORDER ID</th><th>SPX TRACKING NUMBER</th><th>TOWN</th><th>STATUS</th><th>ACTUAL RIDER</th><th>ASSIGNED RIDER</th><th>RESULT</th></tr></thead>
+      <thead><tr><th>ORDER ID</th><th>SPX TRACKING NUMBER</th><th>TOWN</th><th>STATUS</th><th>ACTUAL RIDER</th><th>RIDER TRANSFERS</th><th>TOWN-PLAN RIDER</th><th>RESULT</th></tr></thead>
       <tbody id="actualScannedDetailBody"></tbody>
     </table></div>
     <p class="actual-scan-note" id="actualScannedDetailNote"></p>
@@ -906,7 +907,7 @@
 </main>
 </div>
 
-<script src="js/120-app-core.js?v=1c9abd8e"></script>
+<script src="js/120-app-core.js?v=d72ba826"></script>
 
 <script src="js/130-kpi-m1-sheet.js?v=d31d12a2"></script>
 <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Mobile navigation">
@@ -1064,8 +1065,8 @@
 <script src="./extension/pod-checker/app.js?v=d3014535"></script>
 <script src="js/560-sidebar-state-sync.js?v=6f625cd0" id="badoc-sidebar-state-sync-v2"></script>
 <script src="js/570-settings-center.js?v=f6f1183a" id="badoc-settings-center-runtime"></script>
-<script src="actual-scanned.js?v=33f3c9bf"></script>
-<script src="js/580-actual-scanned-onhold-history.js?v=d9118330"></script>
+<script src="actual-scanned.js?v=4989c027"></script>
+<script src="js/580-actual-scanned-onhold-history.js?v=9f352787"></script>
 
 </body>
 </html>

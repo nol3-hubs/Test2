@@ -185,11 +185,18 @@ async function importParcelCsvText(text,fileName="export_forward_order.csv",sour
     if(!/SPX|Tracking|Order|Status/i.test(header))throw Error("The SPX export contains no parcel rows and its CSV header could not be recognized.");
     // A header-only CSV is a valid zero-result export (common for OnHold).
     // Keep the existing parcel batches unchanged and report a successful no-op.
+    try {
+      if(/^spx-delivery$/i.test(String(source||""))) {
+        window.dispatchEvent(new CustomEvent("badoc:parcel-data-updated", {
+          detail:{source:String(source),fileName:String(fileName||""),rows:0,empty:true}
+        }));
+      }
+    } catch (_) {}
     return {total:0,added:0,updated:0,duplicates:0,name:fileName,persisted:true,warnings:["SPX returned no matching parcel rows; existing Parcel Count data was left unchanged."]};
   }
 
   const aliasesFor=r=>{
-    const out=[],tn=spxTN(r),oid=norm(r?.["Order ID"]??r?.["Order Id"]??"");
+    const out=[],tn=spxTN(r),oid=badocParcelOrderId(r);
     if(tn)out.push("TN:"+tn);if(oid)out.push("OID:"+oid);return out;
   };
   const existingByAlias=new Map();
@@ -203,6 +210,8 @@ async function importParcelCsvText(text,fileName="export_forward_order.csv",sour
     const row={...raw};
     if(!Number(row._badoc_sourceUploadedAt))row._badoc_sourceUploadedAt=importTime;
     if(!row._badoc_sourceBatchId)row._badoc_sourceBatchId=batchId;
+    if(!row._badoc_sourceType)row._badoc_sourceType=source;
+    if(!row._badoc_sourceFileName)row._badoc_sourceFileName=fileName;
     if(matchedIndex!==undefined){uniqueRows[matchedIndex]=mergeParcelRowsPreservingPickup(uniqueRows[matchedIndex],row);updated++;dupes++;}
     else{if(existing){const merged=mergeParcelRowsPreservingPickup(existing,row);uniqueRows.push(merged);updated++;dupes++;}else{uniqueRows.push(row);added++;}}
     const index=matchedIndex!==undefined?matchedIndex:uniqueRows.length-1;
@@ -220,6 +229,11 @@ async function importParcelCsvText(text,fileName="export_forward_order.csv",sour
   
   current=mergeAllBatches();
   const persisted=await saveBatches();
+  try {
+    window.dispatchEvent(new CustomEvent("badoc:parcel-data-updated", {
+      detail:{source:String(source||"file"),fileName:String(fileName||""),rows:normalizedImportRows.length}
+    }));
+  } catch (_) {}
 
   const warnings=[];
   try{render();}catch(error){warnings.push("Parcel data was imported, but the dashboard view could not refresh: "+String(error?.message||error));console.error("Parcel import committed; dashboard render failed:",error);}
@@ -531,6 +545,36 @@ function badocPickupTimeValue(row){
   const key=keys.find(candidate=>normalizeHeader(candidate).includes("pickuptime")&&String(row[candidate]??"").trim()!=="");
   return key?String(row[key]).trim():"";
 }
+function badocParcelRiderIdentity(row){
+  const keys=Object.keys(row||{});
+  const read=aliases=>{
+    for(const alias of aliases){
+      const wanted=String(alias).toLowerCase().replace(/[^a-z0-9]/g,"");
+      const found=keys.find(name=>String(name).toLowerCase().replace(/[^a-z0-9]/g,"")===wanted&&String(row[name]??"").trim()!=="");
+      if(found)return String(row[found]).trim();
+    }
+    return "";
+  };
+  const invalid=value=>/^(?:0+|N\/?A|NONE|NULL|UNKNOWN|UNASSIGNED|-)$/i.test(String(value||"").trim());
+  const driverId=read(["Driver ID","Rider ID"]);
+  const driverName=read(["Driver Name","Rider Name","Courier","Courier Name","Assigned Rider","Driver"]);
+  return {driverId:invalid(driverId)?"":driverId,driverName:invalid(driverName)?"":driverName};
+}
+function badocRiderIdentityKey(identity){
+  if(identity?.driverId)return "ID:"+String(identity.driverId).trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(identity?.driverName)return "NAME:"+String(identity.driverName).trim().toUpperCase().replace(/\s+/g," ");
+  return "";
+}
+function badocParcelOrderId(row){
+  const keys=Object.keys(row||{});
+  const aliases=["Order ID","Order SN","Order No","Parcel ID","Shipment ID"];
+  for(const alias of aliases){
+    const wanted=String(alias).toLowerCase().replace(/[^a-z0-9]/g,"");
+    const found=keys.find(name=>String(name).toLowerCase().replace(/[^a-z0-9]/g,"")===wanted&&String(row[name]??"").trim()!=="");
+    if(found)return String(row[found]).trim().toUpperCase();
+  }
+  return "";
+}
 function mergeParcelRowsPreservingPickup(previous,incoming){
   const before=previous&&typeof previous==="object"?previous:{};
   const after=incoming&&typeof incoming==="object"?incoming:{};
@@ -547,13 +591,50 @@ function mergeParcelRowsPreservingPickup(previous,incoming){
   if(firstSeen)merged._badoc_sourceUploadedAt=firstSeen;
   const batchId=String(before._badoc_sourceBatchId||after._badoc_sourceBatchId||"");
   if(batchId)merged._badoc_sourceBatchId=batchId;
+
+  // Central Eye normalizes the SPX parcel-export Assigned Rider column as driverName.
+  // This is distinct from the separate town-planning assignment in Actual Scanned.
+  const previousRider=badocParcelRiderIdentity(before);
+  const incomingRider=badocParcelRiderIdentity(after);
+  const previousKey=badocRiderIdentityKey(previousRider);
+  const incomingKey=badocRiderIdentityKey(incomingRider);
+  const riderChanged=!!(previousKey&&incomingKey&&
+    (previousRider.driverId&&incomingRider.driverId
+      ? previousRider.driverId!==incomingRider.driverId
+      : previousRider.driverName!==incomingRider.driverName));
+  // Mirror Central Eye's transfer rule: previous and new rider must both be
+  // present, must differ, and the old row must not be an incoming placeholder.
+  if(riderChanged&&!before.inc){
+    const transfers=Array.isArray(before._badocActualRiderTransfers)
+      ? before._badocActualRiderTransfers.slice() : [];
+    const sourceBatch=String(after._badoc_sourceBatchId||after._badoc_sourceUploadedAt||"");
+    const transferKey=previousKey+">"+incomingKey+"|"+sourceBatch;
+    if(!transfers.some(item=>String(item?.key||"")===transferKey)){
+      const stamp=Number(after._badoc_sourceUploadedAt||Date.now());
+      transfers.push({
+        key:transferKey,
+        fromDriverId:previousRider.driverId,
+        fromDriverName:previousRider.driverName,
+        toDriverId:incomingRider.driverId,
+        toDriverName:incomingRider.driverName,
+        at:new Date(stamp).toISOString(),
+        source:String(after._badoc_sourceFileName||after._badoc_sourceType||"SPX parcel export")
+      });
+    }
+    merged._badocActualRiderTransfers=transfers.slice(-100);
+  }
+  // Canonical fields make different export headers resolve to the latest rider.
+  if(incomingRider.driverId)merged["Driver ID"]=incomingRider.driverId;
+  else if(riderChanged)merged["Driver ID"]="";
+  if(incomingRider.driverName)merged["Driver Name"]=incomingRider.driverName;
+  else if(riderChanged)merged["Driver Name"]="";
   return merged;
 }
 window.__badocMergeParcelRows=mergeParcelRowsPreservingPickup;
 function mergeRowsUnique(rows){
   const records=[],byAlias=new Map();
   const aliasesFor=r=>{
-    const aliases=[];const tn=spxTN(r),oid=norm(r?.["Order ID"]??r?.["Order Id"]??"");
+    const aliases=[];const tn=spxTN(r),oid=badocParcelOrderId(r);
     if(tn)aliases.push("TN:"+tn);if(oid)aliases.push("OID:"+oid);
     return aliases;
   };
@@ -5554,7 +5635,8 @@ function setCombinedDeliverySyncStatus(message,state=""){
 }
 async function beginCombinedParcelDeliverySync(){
   const combinedBtn=$("syncParcelDeliveryAllFromSPX");
-  if(!combinedBtn||combinedBtn.dataset.busy==="1")return;
+  if(!combinedBtn)return {ok:false,message:"The combined SPX delivery sync control is unavailable."};
+  if(combinedBtn.dataset.busy==="1")return {ok:false,message:"An SPX delivery-status export is already running."};
   combinedBtn.dataset.busy="1";
   combinedBtn.disabled=true;
   try{
@@ -5580,6 +5662,7 @@ async function beginCombinedParcelDeliverySync(){
       assignedEnd:day.assignedEnd,
       assignedLabel:day.assignedLabel
     });
+    return {ok:true,message:"SPX Forward Order statuses 2, 4 and 5 requested."};
   }catch(error){
     badocActiveDeliveryStatus="";
     const message=String(error?.message||error);
@@ -5587,8 +5670,10 @@ async function beginCombinedParcelDeliverySync(){
     window.__badocOperationModalFinish?.("Combined Delivery Sync Failed",message,[],"error");
     combinedBtn.disabled=false;
     combinedBtn.dataset.busy="0";
+    return {ok:false,message};
   }
 }
+window.__badocSyncCombinedDeliveryStatuses=beginCombinedParcelDeliverySync;
 $("syncParcelDeliveryAllFromSPX")?.addEventListener("click",beginCombinedParcelDeliverySync);
 
 function setLinehaulSpxSyncStatus(message,state=""){
@@ -5910,6 +5995,7 @@ window.addEventListener("message",async event=>{
         ["Statuses",statusName],["Rows",result.total.toLocaleString()],["New tracking numbers",result.added.toLocaleString()],["Updated tracking numbers",result.updated.toLocaleString()],["Local storage",result.persisted?"Saved":"Session only · save not confirmed"],["Cloud sync",cloudState],["Warnings",modalWarnings.join(" | ")||"None"]
       ],cloudState==="Failed"||!result.persisted?"error":"success");
     }catch(err){
+      try{window.dispatchEvent(new CustomEvent("badoc:parcel-data-sync-error",{detail:{source:"spx-delivery",message:String(err?.message||err)}}))}catch(_){}
       console.error("SPX delivery-status CSV import failed before commit:",err);
       const failure=`Import failed before commit — existing Parcel Count data kept.`;
       if(isCombined)setCombinedDeliverySyncStatus(failure,"error");
@@ -6011,6 +6097,7 @@ window.addEventListener("message",async event=>{
       window.__badocFirstMileSequenceResult?.(orders?"orders":"tasks",false,data.message||"SPX export failed.");
       const btn=$("syncFirstMileAll");if(btn){btn.disabled=false;btn.dataset.busy="0";}
     }else if(data.kind==="parcel-delivery"){
+      try{window.dispatchEvent(new CustomEvent("badoc:parcel-data-sync-error",{detail:{source:"spx-delivery",message:String(data.message||"SPX export failed.")}}))}catch(_){}
       const combined=badocActiveDeliveryStatus==="2,4,5";
       if(combined){
         const btn=$("syncParcelDeliveryAllFromSPX");

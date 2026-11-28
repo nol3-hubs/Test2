@@ -34,6 +34,57 @@ test('latest Forward/Return export merge preserves the prior pickup timestamp',(
   assert.match(core,/merged\[\"Parcel Status To\"\]=planningStatus;/);
 });
 
+test('Central Eye SPX Assigned Rider alias is normalized and retained when later export is blank',()=>{
+  const first=sandbox.mergeParcelRowsPreservingPickup({},{
+    'SLS Tracking Number':'SPEPH123',
+    'Assigned Rider':'Rider Alpha',
+    _badoc_sourceUploadedAt:1000,
+    _badoc_sourceBatchId:'batch-1',
+    _badoc_sourceFileName:'export_delivering.csv'
+  });
+  assert.equal(first['Driver Name'],'Rider Alpha');
+  const blank=sandbox.mergeParcelRowsPreservingPickup(first,{
+    'SLS Tracking Number':'SPEPH123',
+    'Assigned Rider':'',
+    'Status':'OnHold',
+    _badoc_sourceUploadedAt:2000,
+    _badoc_sourceBatchId:'batch-2'
+  });
+  assert.equal(blank['Driver Name'],'Rider Alpha');
+  assert.equal(blank._badocActualRiderTransfers?.length||0,0);
+});
+
+test('Central Eye parcel merge records a rider transfer when SPX reports a different rider',()=>{
+  const first=sandbox.mergeParcelRowsPreservingPickup({},{
+    'SLS Tracking Number':'SPEPH124',
+    'Driver ID':'111',
+    'Driver Name':'Rider Alpha',
+    _badoc_sourceUploadedAt:1000,
+    _badoc_sourceBatchId:'batch-1'
+  });
+  const second=sandbox.mergeParcelRowsPreservingPickup(first,{
+    'SLS Tracking Number':'SPEPH124',
+    'Driver ID':'222',
+    'Assigned Rider':'Rider Beta',
+    _badoc_sourceUploadedAt:2000,
+    _badoc_sourceBatchId:'batch-2',
+    _badoc_sourceFileName:'export_delivered.csv'
+  });
+  assert.equal(second['Driver ID'],'222');
+  assert.equal(second['Driver Name'],'Rider Beta');
+  assert.equal(second._badocActualRiderTransfers.length,1);
+  assert.equal(second._badocActualRiderTransfers[0].fromDriverId,'111');
+  assert.equal(second._badocActualRiderTransfers[0].fromDriverName,'Rider Alpha');
+  assert.equal(second._badocActualRiderTransfers[0].toDriverId,'222');
+  assert.equal(second._badocActualRiderTransfers[0].toDriverName,'Rider Beta');
+});
+
+test('Central Eye parcel identity merges on Order ID aliases with Tracking Number fallback',()=>{
+  assert.match(core,/function badocParcelOrderId\(row\)/);
+  assert.match(core,/const out=\[\],tn=spxTN\(r\),oid=badocParcelOrderId\(r\)/);
+  assert.match(core,/const aliases=\[\];const tn=spxTN\(r\),oid=badocParcelOrderId\(r\)/);
+});
+
 test('row merge preserves known town and pickup data when newer export is blank',()=>{
   const merged=sandbox.mergeParcelRowsPreservingPickup({'SLS Tracking Number':'SPEPH123','Town Name':'BADOC','Pick Up Time':'2026-11-24 06:00','Status':'In Transit'},{'SLS Tracking Number':'SPEPH123','Town Name':'','Status':'Delivered','Pick Up Time':''});
   assert.equal(merged['Town Name'],'BADOC');assert.equal(merged['Pick Up Time'],'2026-11-24 06:00');assert.equal(merged.Status,'Delivered');
@@ -260,24 +311,17 @@ test('Actual Scanned OnHold snapshot filters status 5, Badoc Hub, Assigned Time 
   assert.equal(result.excluded.missingTrackingNumber,1);
 });
 
-test('Actual Scanned OnHold script initializes rider alias arrays before extending them',()=>{
-  const start=onholdHistory.indexOf('const AT_NUMBER_ALIASES =');
-  const end=onholdHistory.indexOf('const INVALID_DRIVER =',start);
-  assert.notEqual(start,-1);assert.notEqual(end,-1);
-  const declarations=onholdHistory.slice(start,end);
-  const aliases=vm.runInNewContext(declarations+'\n({riderIds:RIDER_ID_ALIASES,riderNames:RIDER_NAME_ALIASES,taskRiderIds:TASK_RIDER_ID_ALIASES,taskRiderNames:TASK_RIDER_NAME_ALIASES})');
-  assert.ok(aliases.riderIds.includes('Driver ID'));
-  assert.ok(aliases.riderNames.includes('Driver Name'));
-  assert.ok(aliases.taskRiderIds.includes('Assigned Rider ID'));
-  assert.ok(aliases.taskRiderNames.includes('Assigned Driver Name'));
+test('Actual Scanned OnHold history recognizes Central Eye parcel rider aliases',()=>{
+  assert.match(onholdHistory,/const RIDER_NAME_ALIASES = \["Driver Name", "Rider Name", "Courier", "Courier Name", "Assigned Rider", "Driver"\]/);
+  assert.match(onholdHistory,/function resolveOnholdAttribution/);
+  assert.doesNotMatch(onholdHistory,/TASK_RIDER_NAME_ALIASES|TASK_RIDER_ID_ALIASES/);
 });
 
-test('Opening Actual Scanned history does not automatically request Assignment Task export',()=>{
-  const startup=onholdHistory.slice(onholdHistory.lastIndexOf('// Load saved history and current local exports'));
+test('Opening Actual Scanned history does not automatically start Assignment Task export',()=>{
+  const startup=onholdHistory.slice(onholdHistory.lastIndexOf('// Load saved OnHold history and parcel exports'));
   assert.match(startup,/loadHistory\(\)\.then\(\(\)\s*=>\s*\{\s*captureCurrentState\(\);\s*\}\);/);
-  assert.doesNotMatch(startup,/requestAssignmentTaskExport\(\)/);
-  // Keep the explicit sync follow-up available for rider attribution.
-  assert.match(onholdHistory,/BADOC_ACTUAL_SCANNED_ONHOLD_TODAY_COMPLETE[\s\S]*?requestAssignmentTaskExport\(String\(message\.selectedDate \|\| todayManilaKey\(\)\), true\)/);
+  assert.doesNotMatch(onholdHistory,/requestAssignmentTaskExport|BADOC_START_ASSIGNMENT_TASK_EXPORT|BADOC_SPX_ASSIGNMENT_TASK_CSV/);
+  assert.match(readFileSync(resolve(root,'actual-scanned.js'),'utf8'),/__badocSyncCombinedDeliveryStatuses/);
 });
 
 test('Completed operation dialogs can always be dismissed without accepting confirmations',()=>{
@@ -294,49 +338,37 @@ test('Loading saved OnHold history also populates the tracking-number index',()=
   assert.match(loader,/historyByKey\.set\(record\.key, record\);\s*indexHistoryRecord\(record\);/);
 });
 
-test('Activity Date 2026-11-28 is accepted by every SPX rider verification date validator',()=>{
-  const blocks=[
-    onholdHistory.slice(onholdHistory.indexOf('async function acceptAssignmentTaskExport()'),onholdHistory.indexOf('function requestAssignmentTaskExport(')),
-    onholdHistory.slice(onholdHistory.indexOf('function requestAssignmentTaskExport('),onholdHistory.indexOf('window.__badocRequestAssignmentTaskExport = function')),
-    onholdHistory.slice(onholdHistory.indexOf('window.__badocRequestAssignmentTaskExport = function'),onholdHistory.indexOf('function makeHistoryRecord('))
-  ];
-  const patterns=blocks.map(block=>{
-    const match=block.match(/!\/(\^\[0-9\].*?\$)\//);
-    assert.ok(match,'date validator exists');
-    return new RegExp(match[1]);
-  });
-  assert.equal(patterns.length,3);
-  for(const pattern of patterns){
-    assert.equal(pattern.test('2026-11-28'),true);
-    assert.equal(pattern.test('2026/11/28'),false);
-  }
-  assert.equal((onholdHistory.match(/!\/\^\[0-9\]\{4\}-\[0-9\]\{2\}-\[0-9\]\{2\}\$\//g)||[]).length,3);
-  assert.doesNotMatch(onholdHistory,/\\\\d\{4\}-\\\\d\{2\}/);
+test('Actual Scanned uses Central Eye SPX parcel rider fields and transfer history',()=>{
+  const actual=readFileSync(resolve(root,'actual-scanned.js'),'utf8');
+  const html=readFileSync(resolve(root,'index.html'),'utf8');
+  assert.match(actual,/"Driver Name","Rider Name","Courier","Courier Name","Assigned Rider","Driver"/);
+  assert.match(actual,/riderTransfers:Array\.isArray\(row\?\._badocActualRiderTransfers\)/);
+  assert.match(actual,/Rider Transfer History/);
+  assert.match(html,/id="actualScannedRiderSyncBtn"/);
+  assert.match(html,/Sync SPX Rider Data/);
+  assert.doesNotMatch(html,/actualScannedOnholdVerifyBtn/);
+  assert.doesNotMatch(onholdHistory,/requestAssignmentTaskExport|BADOC_START_ASSIGNMENT_TASK_EXPORT|BADOC_SPX_ASSIGNMENT_TASK_CSV/);
 });
 
-test('Actual Scanned OnHold verification starts an Assignment Task export and imports its CSV',()=>{
-  assert.match(onholdHistory,/window\.__badocRequestAssignmentTaskExport = function/);
-  assert.match(onholdHistory,/type: "BADOC_START_ASSIGNMENT_TASK_EXPORT"/);
-  assert.match(onholdHistory,/message\.type === "BADOC_SPX_ASSIGNMENT_TASK_CSV"/);
-  assert.match(onholdHistory,/window\.__badocParseCSV\(String\(message\.csvText\)\)/);
-  assert.match(onholdHistory,/window\.__badocAssignmentTaskRows = rows/);
-  assert.match(onholdHistory,/badoc:assignment-task-updated/);
-  assert.match(readFileSync(resolve(root,'index.html'),'utf8'),/id="actualScannedOnholdVerifyBtn"/);
+test('Actual Scanned rider sync reuses Test2 SPX Forward Order status 2, 4 and 5 export',()=>{
+  assert.match(core,/const statusIds=\["2","4","5"\]/);
+  assert.match(core,/window\.__badocSyncCombinedDeliveryStatuses=beginCombinedParcelDeliverySync/);
+  assert.match(readFileSync(resolve(root,'actual-scanned.js'),'utf8'),/__badocSyncCombinedDeliveryStatuses/);
 });
 
-test('Only a unique scanner, OnHold event, Assignment Task or AT match is a verified rider',()=>{
+test('OnHold verification only trusts SPX parcel-export rider fields and OnHold events',()=>{
   const start=onholdHistory.indexOf('function isVerifiedOnholdAttribution(result)');
   const end=onholdHistory.indexOf('function currentOnholdVerificationSummary(',start);
   assert.notEqual(start,-1);assert.notEqual(end,-1);
   const helper=onholdHistory.slice(start,end);
   const sandbox={key:value=>String(value??'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'')};
   vm.createContext(sandbox);vm.runInContext(helper+';this.verify=isVerifiedOnholdAttribution;',sandbox);
-  for(const source of ['OnHold event','Current scanner','Automatic Assignment Task export','Automatic AT Number match']) {
+  for(const source of ['OnHold event','SPX parcel export']) {
     assert.equal(sandbox.verify({riderId:'12345',riderName:'Rider A',source}),true,source);
   }
-  assert.equal(sandbox.verify({riderName:'Unattributed OnHold',source:'Unattributed OnHold'}),false);
-  assert.equal(sandbox.verify({riderName:'Rider A',source:'Planned town assignment'}),false);
-  assert.match(onholdHistory,/"OnHold Verification": record\.currentOnhold \? \(isVerifiedOnholdAttribution\(resolved\) \? "VERIFIED" : "UNVERIFIED"\)/);
+  for(const source of ['Unattributed OnHold','Planned town assignment','Assignment Task export','Current scanner']) {
+    assert.equal(sandbox.verify({riderName:'Rider A',source}),false,source);
+  }
 });
 
 test('Actual Scanned OnHold history uses a tracking-number index instead of scanning all events',()=>{
@@ -357,25 +389,6 @@ test('Actual Scanned OnHold history uses a tracking-number index instead of scan
   assert.equal(rows[1].key,"2026-11-27|TN1");
   assert.match(helpers,/historyByTrackingNumber\.get\(tnKey\)/);
   assert.doesNotMatch(helpers,/\[\.\.\.historyByKey\.values\(\)\]/);
-});
-
-test('Assignment Task rows keep their selected export date and are not dropped by generic CSV Date columns',()=>{
-  const start=onholdHistory.indexOf('function assignmentTaskIndexForDate(dateKey)');
-  const end=onholdHistory.indexOf('const EMPTY_TASK_ROWS',start);
-  assert.notEqual(start,-1);assert.notEqual(end,-1);
-  const block=onholdHistory.slice(start,end);
-  assert.match(block,/dateKey,\s*trackingNumber: field\(row, TASK_TN_ALIASES\)/);
-  assert.doesNotMatch(block,/rowActivityDate\(row/);
-  assert.match(onholdHistory,/Assignment Task request is already restricted by Created Date/);
-  assert.match(onholdHistory,/exact current-OnHold TN matches/);
-});
-
-test('Assignment Task rider lookups reuse date indexes instead of rebuilding/filtering rows per parcel',()=>{
-  assert.match(onholdHistory,/function assignmentTaskIndexForDate\(dateKey\)/);
-  assert.match(onholdHistory,/byTrackingNumber\.get\(tnKey\) \|\| \[\]/);
-  assert.match(onholdHistory,/byAtNumber\.get\(atKey\) \|\| \[\]/);
-  assert.match(onholdHistory,/assignmentTaskIndexCache\.source === source/);
-  assert.doesNotMatch(onholdHistory,/assignmentTaskRowsForDate\(dateKey\)\.filter/);
 });
 
 test('OnHold history persistence skips unchanged snapshots and avoids full localStorage rewrites',()=>{
