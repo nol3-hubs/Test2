@@ -338,7 +338,9 @@ window.addEventListener("badoc:parcel-data-updated",event=>{
   spxRiderSyncPending=false;
   const button=byId("actualScannedRiderSyncBtn"),status=byId("actualScannedRiderSyncStatus");
   if(button){button.disabled=false;button.textContent="↻ Sync SPX Rider Data";}
-  if(status)status.textContent="SPX parcel rows imported and merged. Rider identities are retained when later status rows are blank.";
+  if(status)status.textContent=event.detail?.empty
+    ?"SPX returned zero parcel rows for statuses 2, 4 and 5; existing rider data was kept."
+    :"SPX parcel rows imported and merged. Rider identities are retained when later status rows are blank.";
   if(byId("actualScannedByRiders")?.classList.contains("active"))render();
 });
 window.addEventListener("badoc:parcel-data-sync-error",event=>{
