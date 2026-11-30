@@ -2743,9 +2743,22 @@ $("riderPerformanceSearch")?.addEventListener("input",renderRiderPerformance);
     const a=document.createElement("a");a.href=url;a.download=record.fileName|| (orders?"first_mile_orders.csv":"first_mile_tasks.csv");
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
+  // Parsing the saved Orders/Tasks CSV is expensive and the Pickup page asks for it
+  // several times per render. Reuse the parsed result while the stored text is
+  // unchanged (callers only read/filter these rows; none modify them in place).
+  const fmStoredParseCache={orders:{raw:null,value:null},tasks:{raw:null,value:null}};
   function getStoredFirstMile(kind){
+    const slot=kind==="orders"?"orders":"tasks";
     const key=kind==="orders"?"badoc_first_mile_orders_csv_local_v1":"badoc_first_mile_tasks_csv_local_v1";
-    try{const record=JSON.parse(localStorage.getItem(key)||"null");return record?.csvText?{record,rows:parseCsvText(record.csvText)}:null;}catch(_){return null;}
+    try{
+      const raw=localStorage.getItem(key)||"";
+      const cache=fmStoredParseCache[slot];
+      if(cache.raw===raw)return cache.value;
+      const record=JSON.parse(raw||"null");
+      const value=record?.csvText?{record,rows:parseCsvText(record.csvText)}:null;
+      cache.raw=raw;cache.value=value;
+      return value;
+    }catch(_){return null;}
   }
   const fmNorm=value=>String(value??"").normalize("NFKC").trim().toLowerCase().replace(/[^a-z0-9]/g,"");
   function fmHeader(row,aliases,pattern){

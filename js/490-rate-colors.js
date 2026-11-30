@@ -2,6 +2,7 @@
 (function(){
   "use strict";
   const SEL=".town-card-success-rate,.town-status.success-rate,#badocSuccessRate,#piniliSuccessRate,#dashEodRate,#eodBigRate,#performanceRate";
+  const SKIP_SCAN=new Set(["TR","TD","TH","THEAD","TBODY","OPTION"]);
   const CLASSES=["rate-good","rate-warn","rate-low","rate-none"];
   const cls=p=>p>=95?"rate-good":p>=90?"rate-warn":"rate-low";
   function paint(el){
@@ -25,7 +26,9 @@
     if(match)pending.add(match);
     if(node.nodeType===1){
       if(element.matches(SEL))pending.add(element);
-      element.querySelectorAll?.(SEL).forEach(el=>pending.add(el));
+      // Table rows/cells never contain rate labels; skipping them avoids one
+      // selector scan per row when a large table is rendered.
+      if(!SKIP_SCAN.has(element.tagName))element.querySelectorAll?.(SEL).forEach(el=>pending.add(el));
     }
   }
   function flush(){
