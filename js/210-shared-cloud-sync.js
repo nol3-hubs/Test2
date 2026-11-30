@@ -639,6 +639,22 @@
         if(Number(s.notes_version||0)>seen.notes)await applyRiderSelections();
         seen.notes=Math.max(seen.notes,Number(s.notes_version||0));
       }else{
+        // Warm the download cache for every file this pull is about to apply, in
+        // parallel. The apply steps below are unchanged and still run in the same
+        // order; their get() calls are then served by the validated IndexedDB cache
+        // instead of waiting on one network round trip after another.
+        try{
+          const idle=!window.__badocSyncAllInProgress;
+          const warm=[];
+          if(idle&&!pendingCloudWrites.has("upload")&&!uploadLocalDirty&&s.upload_exists&&Number(s.upload_version||0)>seen.upload)warm.push(P.upload);
+          if(idle&&!pendingCloudWrites.has("linehaul")&&!linehaulLocalDirty&&s.linehaul_exists&&Number(s.linehaul_version||0)>seen.linehaul)warm.push(P.linehaul,P.linehaulArrivalFlags);
+          if(Number(s.upload_version||0)>seen.volumeSnapshot)warm.push(P.volumeSnapshot);
+          if(idle&&Number(s.onhold_version||0)>0&&Number(s.onhold_version||0)>seen.onholdExports)warm.push(P.onholdExports);
+          if(!pendingCloudWrites.has("settings")&&(Number(s.settings_version||0)>seen.settings||window.__badocRidersDataCloudLoaded!==true))warm.push(P.settings);
+          if(Number(s.layout_version||0)>seen.layout)warm.push(P.layout);
+          if(Number(s.notes_version||0)>seen.notes)warm.push(P.notes,P.riderSelections);
+          if(warm.length>1)await Promise.all(warm.map(path=>get(path).catch(()=>null)));
+        }catch(_){}
         if(!window.__badocSyncAllInProgress&&!pendingCloudWrites.has("upload")&&!uploadLocalDirty){
           if(!s.upload_exists)await clearLocalUpload();else if(Number(s.upload_version||0)>seen.upload)await applyUpload();
         }

@@ -87,7 +87,15 @@
         if (!transportConfigured) {
           try {
             var internalApi = dbi && dbi.INTERNAL;
-            if (internalApi && typeof internalApi.forceLongPolling === "function") {
+            // Long-polling is much slower than websockets, and the SDK already falls
+            // back to it by itself when websockets are blocked. Force it only when
+            // localStorage "badoc-force-longpoll" is "1".
+            var forceLP = false;
+            try { forceLP = localStorage.getItem("badoc-force-longpoll") === "1"; } catch (_) {}
+            if (!forceLP) {
+              health.transport = "SDK default (websocket, automatic long-poll fallback)";
+              health.transportWarning = "";
+            } else if (internalApi && typeof internalApi.forceLongPolling === "function") {
               internalApi.forceLongPolling();
               health.transport = "HTTP long-polling";
               health.transportWarning = "";
