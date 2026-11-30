@@ -33,7 +33,10 @@
     diagnosticsInstalled = true;
     try {
       var ns = fb && fb.database;
-      if (ns && typeof ns.enableLogging === "function") {
+      // Firebase wire logging serialises every payload; keep it opt-in (localStorage badoc-firebase-debug=1).
+      var debugWire = false;
+      try { debugWire = localStorage.getItem("badoc-firebase-debug") === "1"; } catch (_) {}
+      if (debugWire && ns && typeof ns.enableLogging === "function") {
         ns.enableLogging(function (message) {
           var line = String(message || "");
           if (/error|fail|warn|connect|websocket|long.?poll|polling|transport|handshake|closed|timeout|http/i.test(line)) {
