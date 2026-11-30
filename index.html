@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://badoc-hub-dashboard-default-rtdb.asia-southeast1.firebasedatabase.app https://docs.google.com https://script.google.com https://script.googleusercontent.com https://*.firebasedatabase.app; script-src-elem 'self' 'unsafe-inline' https://www.gstatic.com https://badoc-hub-dashboard-default-rtdb.asia-southeast1.firebasedatabase.app https://docs.google.com https://script.google.com https://script.googleusercontent.com https://*.firebasedatabase.app; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseio.com wss://*.firebaseio.com https://www.gstatic.com https://docs.google.com https://script.google.com https://*.googleusercontent.com; frame-src 'self' blob: data: https://script.google.com https://*.google.com https://*.googleusercontent.com https://*.firebasedatabase.app; form-action 'self' https://script.google.com https://*.google.com https://*.googleusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'">>
+<title>Badoc Hub</title>
+<meta name="description" content="Badoc Hub parcel receiving dashboard with SPX Bridge sync.">
+<meta name="badoc-main-app" content="v2">
+<meta name="badoc-app-version" content="v170">
+<meta name="badoc-bridge-files" content="js/bridge-files.js?v=6dd9903f">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://badoc-hub-dashboard-default-rtdb.asia-southeast1.firebasedatabase.app" crossorigin>
+<script>(function(){try{var t=localStorage.getItem('badochub-theme');if(t!=='dark'&&t!=='light'){t='dark';}document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="css/app.css?v=10ef1b82">
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
+
+
+<script src="js/010-firebase-config.js?v=0aa917ed" defer></script>
+<script src="js/020-poll-gate.js?v=f6b5e909" id="badoc-poll-gate" defer></script>
+<script src="js/030-health-early.js?v=99045c9d" id="badoc-health-early" defer></script>
+<script src="js/040-time.js?v=23911514" id="badoc-time" defer></script>
+<script src="js/050-cloud-adapter.js?v=b6b3bd1f" id="cloud-adapter" defer></script>
+
+
+<script src="js/060-dashboard-config.js?v=de8fd2f1" id="v2-config" defer></script>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/badoc-hub/icons/badoc-hub-spx-round-v3-192.png?v=20261130c">
+<link rel="shortcut icon" type="image/x-icon" href="/badoc-hub/favicon.ico?v=20261130c">
+<link rel="apple-touch-icon" sizes="192x192" href="/badoc-hub/icons/badoc-hub-spx-round-v3-192.png?v=20261130c">
+<meta name="theme-color" content="#0b1220">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Badoc Hub">
+<meta name="application-name" content="Badoc Hub">
+
+<!-- BADOC HUB: permanent 80% default scale -->
+
+
+
+
+
+
+
+<script src="js/070-version-sync.js?v=199dc717" id="badoc-version-sync" defer></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</head>
+<body data-app-version="21">
+
+<div class="app">
+<aside class="side">
+  <div class="brand">BADOC HUB<small></small></div>
+  <nav class="nav" aria-label="Main navigation">
+    <button class="active" data-page="homeDashboard" title="Dashboard"><span class="ico">▣</span> Dashboard</button>
+
+    <div class="nav-group-label">OPERATIONS</div>
+    <div class="planning-board-nav" id="planningBoardNav">
+      <div class="planning-board-nav-head">
+        <button type="button" class="planning-board-primary" data-page="dashboard" title="Planning Board"><span class="ico">▦</span> Planning Board</button>
+        <button type="button" class="planning-board-toggle" id="planningBoardToggle" aria-expanded="false" aria-controls="planningBoardSubmenu" aria-label="Show Planning Board pages" title="Show Planning Board pages">›</button>
+      </div>
+      <div class="planning-board-submenu" id="planningBoardSubmenu">
+        <button type="button" data-page="actualScannedByRiders" title="Actual Scanned by Riders"><span class="sub-ico">•</span> Actual Scanned by Riders</button>
+        <button type="button" data-page="volumeForecastBoard" title="Volume Forecast"><span class="sub-ico">•</span> Volume Forecast</button>
+      </div>
+    </div>
+    <button data-page="linehaul" title="Linehaul Task"><span class="ico">⇄</span> Linehaul Task</button>
+    <button data-page="receivedChecking" title="Dispatch"><span class="ico">✓</span> Dispatch</button>
+    <button data-page="firstMile" title="Pickup"><span class="ico">↗</span> Pickup</button>
+
+    <div class="nav-group-label">MONITORING & DATA</div>
+    <button data-page="podPoohChecker" title="POD/POOH Checker"><span class="ico">◎</span> POD/POOH Checker</button>
+    <button data-page="dailyHistory" title="EOD Data"><span class="ico">◷</span> EOD Data</button>
+    <button data-page="reports" title="Reports"><span class="ico">▤</span> Reports</button>
+
+    <div class="nav-group-label">PERFORMANCE</div>
+    <button data-page="ridersData" title="Riders Data"><span class="ico">♙</span> Riders Data</button>
+    <button data-page="kpi" title="KPI"><span class="ico">▣</span> KPI</button>
+
+    <div class="nav-group-label">SYSTEM</div>
+    <button data-page="instructions" title="Instructions"><span class="ico">☷</span> Instructions</button>
+    <button data-page="settings" title="Settings"><span class="ico">⚙</span> Settings</button>
+  </nav>
+    <div class="sidebar-footer">
+      <div class="theme-switch-row">
+        <span class="theme-switch-label"><span class="ico theme-switch-ico-sun">&#9728;</span><span class="ico theme-switch-ico-moon">&#9790;</span><span class="theme-switch-text">Light Mode</span></span>
+        <button id="themeToggleBtn" type="button" class="theme-switch" role="switch" aria-checked="false" aria-label="Toggle dark mode">
+          <span class="theme-switch-thumb"></span>
+        </button>
+      </div>
+      <button id="sideCollapseBtn" class="side-collapse-btn" type="button" aria-label="Collapse menu" aria-expanded="true" title="Collapse menu">
+        <span class="side-collapse-icon" aria-hidden="true">‹</span>
+        <span class="side-collapse-label">Collapse menu</span>
+      </button>
+    </div>
+</aside>
+<script src="js/080-theme-toggle-label.js?v=8e62679c" defer></script>
+
+<main class="main">
+  <div class="top">
+  <div class="title"><h1 id="pageTitle">Dashboard</h1><p id="batchLabel"></p></div>
+  <div class="top-header-info">
+    
+    <div class="app-health-indicators" id="appHealthIndicators" aria-label="App health">
+      <button type="button" class="health-indicator health-summary" id="healthSummary" aria-expanded="false" aria-controls="healthDetails" title="Show cloud and app status">
+        <i></i><b>Cloud</b><em>Checking</em>
+      </button>
+      <div class="health-details" id="healthDetails" aria-hidden="true">
+        <span class="health-indicator" id="healthStorage"><i></i><b>Storage</b><em>Checking</em></span>
+        <span class="health-indicator" id="healthKpi"><i></i><b>KPI</b><em>Checking</em></span>
+        <span class="health-indicator" id="healthData"><i></i><b>Data</b><em>Checking</em></span>
+      </div>
+    </div>
+    <div id="sharedStatus" class="top-sync-status connecting" aria-live="polite">
+      <span class="top-sync-dot"></span><span class="top-sync-text">Connecting…</span>
+    </div>
+    <button type="button" class="mobile-theme-toggle" id="mobileThemeToggle" role="switch" aria-checked="false" aria-label="Toggle light and dark mode" title="Toggle light and dark mode">
+      <span class="mobile-theme-icon" aria-hidden="true">☀</span><span class="mobile-theme-label">Light</span>
+    </button>
+    
+  </div>
+</div>
+
+  <section id="homeDashboard" class="page">
+<div class="section syncall" id="syncAll">
+  <div class="syncall-head">
+    <div><strong>SPX Data</strong><span id="syncAllLast">Not synced on this device yet</span></div>
+    <div class="syncall-actions">
+      <button type="button" class="syncall-btn" id="syncAllBtn" title="Sync shared cloud data, Received / Transported / Transporting, Assigned Today, Incoming linehaul, and Pickup">⟳ Sync Now</button>
+    </div>
+  </div>
+  <div class="syncall-progress" id="syncAllProgress" hidden aria-live="polite">
+    <div class="syncall-progress-meta">
+      <div class="syncall-progress-copy"><strong id="syncAllProgressLabel">Preparing synchronization</strong><span id="syncAllProgressDetail">Waiting for the SPX tasks to start</span></div>
+      <strong class="syncall-progress-count" id="syncAllProgressCount">0 / 5 complete</strong>
+    </div>
+    <div class="syncall-progress-track" id="syncAllProgressTrack" role="progressbar" aria-label="SPX synchronization progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="syncAllProgressFill"></span></div>
+  </div>
+  <ol class="syncall-steps" id="syncAllSteps" aria-label="SPX synchronization steps" aria-live="polite" hidden></ol>
+</div>
+<div class="section dashboard-overview">
+      <div class="dashboard-overview-head">
+        <div>
+          <div class="dashboard-overview-kicker">OPERATION PROGRESS</div>
+          <h2>Today's Operation</h2>
+        </div>
+        <span id="volumeSnapshotStatus" title="Fixed daily operating cutoff · Manila time" style="display:inline-flex;align-items:center;justify-content:center;padding:6px 11px;border:1px solid var(--c-18b8ff-border);border-radius:999px;background:var(--c-147bd1-bg);color:var(--c-ffffff-text);font-size:11px;font-weight:900;letter-spacing:.5px;white-space:nowrap;flex-shrink:0">COT: 15:00</span>
+      </div>
+      <div class="dashboard-summary-grid">
+        <div class="dashboard-summary-card volume"><strong id="opTodayVolume">0</strong><span>TODAY'S VOLUME</span><small></small></div>
+
+        <div class="dashboard-summary-card dispatched"><strong id="opDispatched">0</strong><span>DISPATCHED</span></div>
+
+        <div class="dashboard-summary-card incoming" id="incomingVolumeCard" role="button" tabindex="0" aria-label="Open Planning Board Volume Forecast" title="Open Planning Board → Volume Forecast"><strong id="opIncomingVolume">0</strong><span>VOLUME FORECAST FOR NEXT DAY</span><small>Expected final volume by 3pm today</small></div>
+      </div>
+
+      <div class="dashboard-status-section">
+        <div class="dashboard-card-groups">
+          <section class="dashboard-card-group parcel-overview-group" aria-label="Delivery Status">
+            <div class="dashboard-card-group-head"><div><strong>Delivery Status</strong><small>Live parcel status totals</small></div></div>
+            <div class="dashboard-status-grid">
+              <div class="dashboard-status-card received" data-dashboard-detail="received" role="button" tabindex="0" title="Click to view OIDs and statuses"><strong id="opReceivedSummary">0</strong><span>RECEIVED</span></div>
+              <div class="dashboard-status-card delivering" data-dashboard-detail="delivering" role="button" tabindex="0" title="Click to view OIDs and statuses"><strong id="opDelivering">0</strong><span>DELIVERING</span></div>
+              <div class="dashboard-status-card delivered"><strong id="opDelivered">0</strong><span>DELIVERED</span></div>
+              <div class="dashboard-status-card onhold" data-dashboard-detail="onhold" role="button" tabindex="0" title="Click to view OIDs and statuses"><strong id="opOnHold">0</strong><span>ON-HOLD</span></div>
+              <div class="dashboard-status-card cfr1" id="cfr1Card" role="button" tabindex="0" aria-label="CFR1 completion percentage. Click to view scanned and unscanned parcels." title="Click to view CFR1 scanned and unscanned parcels"><strong id="opCfr1Percentage">0.0%</strong><span>CFR1</span><small id="opCfr1Summary" hidden style="display:none!important" aria-hidden="true"></small><span hidden aria-hidden="true" style="display:none!important"><b id="opCfr1Scanned">0</b><em id="opCfr1Total">0</em></span></div>
+            </div>
+          </section>
+          <section class="dashboard-card-group delivery-status-group" aria-label="Parcel Overview">
+            <div class="dashboard-card-group-head"><div><strong>Parcel Overview</strong><small>Backlogs and exception tracking</small></div></div>
+            <div class="dashboard-status-grid">
+              <div class="dashboard-status-card backlogs" data-dashboard-detail="backlogs" role="button" tabindex="0" title="Click to view OIDs and statuses"><strong id="opBacklogs">0</strong><span>BACKLOGS</span></div>
+              <div class="dashboard-status-card redelivery" data-dashboard-detail="redelivery" role="button" tabindex="0" title="Click to view OIDs and statuses"><strong id="opRedelivery">—</strong><span>REDELIVER</span></div>
+              <div class="dashboard-status-card rts" data-dashboard-detail="rts" role="button" tabindex="0" title="Click to view OIDs and statuses"><strong id="opRts">—</strong><span>RTS</span><small></small></div>
+              <div class="dashboard-status-card exemptions" data-dashboard-detail="exemptions" role="button" tabindex="0" title="Click to view OIDs and statuses"><strong id="opExemptions">0</strong><span>EXEMPTIONS</span></div>
+            </div>
+          </section>
+          <section class="dashboard-card-group hub-performance-group" aria-label="Hub Performance">
+            <div class="dashboard-card-group-head"><div><strong>Hub Performance</strong><small>Workload and delivery performance</small></div></div>
+            <div class="dashboard-status-grid">
+              <div class="dashboard-status-card riders"><strong id="opTotalRiders">—</strong><span>TOTAL RIDERS</span></div>
+              <div class="dashboard-status-card success"><strong id="opSuccessRate">—</strong><span>SUCCESS RATE</span></div>
+            </div>
+          </section>
+
+
+        </div>
+      </div>
+    </div>
+
+    <div class="section dashboard-kpi-summary" id="dashboardKpiSummary">
+  <div class="dashboard-kpi-summary-head">
+    <div>
+      <div class="dashboard-kpi-title">KPI SUMMARY</div>
+    </div>
+    <button type="button" class="dashboard-kpi-badge" id="dashboardLiveKpi" title="Open KPI details">KPI Details</button>
+  </div>
+  <div class="dashboard-kpi-summary-grid">
+    <div class="dashboard-kpi-card">
+      <span class="label">OVERALL SCORE</span>
+      <strong id="dashboardOverallScore">—</strong>
+    </div>
+    <div class="dashboard-kpi-card">
+      <span class="label">GRADE</span>
+      <strong id="dashboardKpiGrade">—</strong>
+    </div>
+    <div class="dashboard-kpi-card dashboard-kpi-attention-card">
+      <div class="dashboard-kpi-attention-head">
+        <span class="label">NEEDS ATTENTION</span>
+        <strong id="dashboardKpiAttentionCount">0</strong>
+      </div>
+      <div class="dashboard-kpi-attention-list" id="dashboardKpiAttentionList">
+        <div class="dashboard-kpi-attention-empty">Waiting for KPI data…</div>
+      </div>
+    </div>
+  </div>
+</div>
+  
+
+<div class="section dashboard-eod-summary" id="dashboardEodSummary" hidden style="display:none!important">
+  <div class="dashboard-eod-titlebar">Today's Performance</div>
+  <div class="dashboard-eod-hub" id="dashEodHub">Hub</div>
+  <div class="dashboard-eod-date" id="dashEodDate">—</div>
+
+  <div class="dashboard-eod-panel dashboard-eod-summary-panel">
+    <div class="dashboard-eod-panel-title">Dashboard Summary</div>
+    <div class="dashboard-eod-rows">
+      <div><span>Total Dispatched</span><strong id="dashEodDispatched">—</strong></div>
+      <div><span>Total Delivered</span><strong id="dashEodDelivered">—</strong></div>
+      <div><span>Total Onhold</span><strong id="dashEodOnhold">—</strong></div>
+      <div><span>Total Redelivery</span><strong id="dashEodRedelivery">—</strong></div>
+      <div><span>Total RTS</span><strong id="dashEodRts">—</strong></div>
+    </div>
+  </div>
+
+  <div class="dashboard-eod-panel dashboard-eod-performance-panel">
+    <div class="dashboard-eod-panel-title">Delivery Performance</div>
+    <div class="dashboard-eod-rate" id="dashEodRate">—</div>
+  </div>
+
+  <div class="dashboard-eod-panel dashboard-eod-fleet-panel">
+    <div class="dashboard-eod-panel-title">Fleet Summary</div>
+    <div class="dashboard-eod-rows">
+      <div><span>3W</span><strong id="dashEodFleet3w">—</strong></div>
+      <div><span>2W</span><strong id="dashEodFleet2w">—</strong></div>
+      <div><span>Flexi</span><strong id="dashEodFleetFlexi">—</strong></div>
+      <div><span>Total Riders</span><strong id="dashEodTotalRiders">0</strong></div>
+    </div>
+  </div>
+
+  <div class="dashboard-eod-footer">
+    <span>EOD DATA</span>
+    
+  </div>
+</div>
+
+</section>
+
+<section id="dashboard" class="page">
+    <div class="parcel-source-row">
+      <div class="section upload-section parcel-upload-inline">
+        <div class="upload-label">DATA SOURCE</div>
+        <div class="parcel-spx-sync">
+          <button class="btn" id="syncParcelInboundFromSPX" type="button" title="Import Received, Transported, Transporting, SOC_LHPacked, and SOC_LHPacking statuses from SPX into BADOC HUB">↻ Import Received / Transported / Transporting / LH Packed &amp; Packing</button>
+          <button class="btn" id="syncParcelDeliveryAllFromSPX" type="button" style="display:none!important" aria-hidden="true" tabindex="-1" title="Internal Sync All delivery-status step">↻ Sync Delivering / Delivered / OnHold</button>
+          <div class="parcel-status-sync-buttons" aria-label="Internal parcel delivery status controls" aria-hidden="true" style="display:none!important">
+            <button class="btn" id="syncParcelDeliveringFromSPX" data-status-id="2" data-status-name="Delivering" type="button" tabindex="-1" style="display:none!important">↻ Delivering</button>
+            <button class="btn" id="syncParcelDeliveredFromSPX" data-status-id="4" data-status-name="Delivered" type="button" tabindex="-1" style="display:none!important">↻ Delivered</button>
+            <button class="btn" id="syncParcelOnHoldFromSPX" data-status-id="5" data-status-name="OnHold" type="button" tabindex="-1" style="display:none!important">↻ OnHold</button>
+          </div>
+          <span id="parcelDeliveringStatus" class="parcel-status-sync-status" aria-live="polite" hidden></span>
+          <span id="parcelDeliveredStatus" class="parcel-status-sync-status" aria-live="polite" hidden></span>
+          <span id="parcelOnHoldStatus" class="parcel-status-sync-status" aria-live="polite" hidden></span>
+          
+          <button class="btn" id="syncAssignedOnholdToday" type="button" style="display:block!important;visibility:visible!important;grid-column:1 / -1" title="Export and process Forward and Return orders assigned today">↻ Assigned Today</button>
+          <span id="assignedOnholdTodayStatus" class="parcel-status-sync-status" aria-live="polite"></span>
+          <span id="parcelInboundSpxSyncStatus" class="hint" aria-live="polite"></span>
+          <span id="parcelDeliverySpxSyncStatus" class="hint" aria-live="polite" hidden></span>
+          
+        </div>
+        <div id="parcelUploadStatus" class="parcel-upload-status" aria-live="polite"></div>
+      </div>
+
+      <div class="section exception-area parcel-upload-inline" id="exceptionArea">
+        <div class="exception-title">
+          <div>
+            <h3>Exemptions</h3>
+            <small></small>
+          </div>
+          <span class="badge" id="exceptionCount">0</span>        </div>
+        <div class="exception-entry">
+          <input id="exceptionTrackingInput" type="text" placeholder="Enter tracking number" autocomplete="off">
+          <button class="btn primary" id="addExceptionTracking" type="button">Add</button>
+        </div>
+        <div class="exception-list" id="exceptionTrackingList"></div>
+        <div class="exception-footer">
+          <div class="exception-note"></div>
+          <button class="btn exception-clear" id="clearExceptionTracking" type="button">Clear All</button>
+        </div>
+      </div>
+    </div>
+    <div class="kpis parcel-main-kpis">
+      <div class="kpi"><div class="num" id="total">0</div><div class="lab">TOTAL VOLUME</div><div class="desc" id="totalMetricDesc"></div></div>
+      <div class="kpi"><div class="num" id="bulkyTotal">0</div><div class="lab">BULKY TOTAL</div><div class="desc"></div></div>
+      <div class="kpi"><div class="num" id="highValueTotal">0</div><div class="lab">HIGH VALUE TOTAL</div><div class="desc"></div></div>
+      <div class="kpi"><div class="num" id="badocTotal">0</div><div class="lab">BADOC <span class="area-total-sr" id="badocSuccessRate">SR 0%</span></div><div class="desc" id="badocMetricDesc"></div></div>
+      <div class="kpi"><div class="num" id="piniliTotal">0</div><div class="lab">PINILI <span class="area-total-sr" id="piniliSuccessRate">SR 0%</span></div><div class="desc" id="piniliMetricDesc"></div></div>
+      <div class="kpi clickable-kpi" id="misroutedKpi" role="button" tabindex="0" title="Open Misrouted parcels"><div class="num" id="misTotal">0</div><div class="lab">MISROUTED</div><div class="desc" id="misMetricDesc"></div></div>
+      <div class="kpi fleet-productivity-kpi"><input class="num fleet-productivity-input" id="fleetProductivity" type="number" min="0" step="0.01" value="0" aria-label="Fleet Productivity"><div class="lab">FLEET PRODUCTIVITY</div><div class="desc"></div></div>
+    </div>
+    <div class="parcel-incoming-toolbar">
+      <button class="btn parcel-incoming-btn" id="parcelIncomingVolumeBtn" type="button" aria-pressed="false">＋ Add incoming linehaul</button>
+      <span class="parcel-incoming-state" id="parcelIncomingVolumeState">Incoming linehaul not included</span>
+    </div>
+    <div class="section dashboard-rider-section">
+      <div class="area-head"><h2>Assigned Riders</h2><span class="hint">Unique riders assigned across Badoc and Pinili</span></div>
+      <div class="dashboard-rider-kpis" id="dashboardRiderSummary" aria-live="polite">
+        <div class="kpi"><div class="num" id="dashboardRiderTotal">0</div><div class="lab">TOTAL ASSIGNED RIDERS</div></div>
+        <div class="kpi"><div class="num" id="dashboardRider2WH">0</div><div class="lab">2WH</div></div>
+        <div class="kpi"><div class="num" id="dashboardRider3WH">0</div><div class="lab">3WH</div></div>
+        <div class="kpi"><div class="num" id="dashboardRiderFlexi">0</div><div class="lab">FLEXI</div></div>
+      </div>
+      <p class="dashboard-rider-note" id="dashboardRiderNote">Select riders in the town-group selectors to populate this summary.</p>
+    </div>
+    <div class="section"><div class="area-head"><h2>BADOC</h2><div class="town-layout-toolbar"><button class="btn" type="button" id="resetTownLayout">Reset Town Layout</button><button class="btn" type="button" id="printTownLayout">Print Towns</button></div></div><div id="badocMoveStatus" class="town-move-status" aria-live="polite"></div><div id="badocGrid" class="town-grid"></div></div>
+    <div class="section"><div class="area-head"><h2>PINILI</h2></div><div id="piniliMoveStatus" class="town-move-status" aria-live="polite"></div><div id="piniliGrid" class="town-grid"></div></div>
+<div id="parcelRecordsIntegrated"><div class="section">
+    <h2>Parcel Records <span id="recordMeta"></span></h2>
+    
+<div class="toolbar records-filter-toolbar parcel-filter-upgraded">
+  <div class="parcel-filter-field parcel-search-field">
+    <label for="recordSearch">Search</label>
+    <input id="recordSearch" type="search" placeholder="Tracking, Order ID, town…" autocomplete="off">
+  </div>
+  <div class="parcel-filter-field">
+    <label for="recordTown">Town</label>
+    <select id="recordTown" aria-label="Filter by town" multiple size="1"><option value="">Town Name</option></select>
+  </div>
+  <div class="parcel-filter-field">
+    <label for="recordStation">Current Station</label>
+    <select id="recordStation" aria-label="Filter by current station" multiple size="1"><option value="">Current Station</option></select>
+  </div>
+  <div class="parcel-filter-field">
+    <label for="recordStatus">Status</label>
+    <select id="recordStatus" aria-label="Filter by status" multiple size="1"><option value="">Status</option></select>
+  </div>
+  <button class="btn parcel-filter-action" id="clearRecordFilters" type="button">Clear Filters</button>
+  <button class="btn parcel-filter-action" id="exportValid" type="button">Export valid CSV</button>
+</div>
+<div id="recordFilterHint" class="record-filter-hint">Select multiple values in a filter.</div>
+<div id="recordTable"></div>
+  </div></div>
+<div id="misroutedIntegrated"><div class="section">
+    <h2>Misrouted Parcels <span></span></h2>
+    <div class="toolbar"><input id="misSearch" placeholder="Search town or tracking number..."><button class="btn" id="exportMis">Export misrouted CSV</button></div>
+    <div id="misTable"></div>
+  </div></div>
+
+  </section>
+
+<section id="firstMile" class="page" aria-label="Pickup">
+  <div class="section">
+    
+    <div id="firstMileOverallStatus" aria-live="polite" hidden>Ready to sync. Orders will run before Tasks.</div>
+    <div class="first-mile-flow" aria-label="First Mile data flow">
+      <article class="first-mile-flow-card orders" hidden aria-hidden="true"><h3>First Mile Orders</h3><p>Individual seller pickup orders</p><div class="first-mile-filters"><span>Assigned · Created · Picked up · Pickup Retry</span><span>Bulky Type: All</span></div><div class="hint" id="firstMileOrdersStatus">Not synced yet</div><div class="first-mile-result" id="firstMileOrdersResult">No export stored on this device.</div><button class="btn" id="downloadFirstMileOrders" type="button" disabled>Download Orders CSV</button></article>
+      <div class="first-mile-flow-arrow" hidden aria-hidden="true"><span>↓</span><small>Pickup Point ID links the datasets</small></div>
+      <article class="first-mile-flow-card tasks" hidden aria-hidden="true"><h3>First Mile Tasks</h3><p>Rider pickup assignments and task progress</p><div class="first-mile-filters"><span>All task statuses · including Inbounded</span><span>Driver: All · Pickup Point: All</span></div><div class="hint" id="firstMileTasksStatus">Not synced yet</div><div class="first-mile-result" id="firstMileTasksResult">No export stored on this device.</div><button class="btn" id="downloadFirstMileTasks" type="button" disabled>Download Tasks CSV</button></article>
+      <div class="first-mile-flow-arrow" hidden aria-hidden="true"><span>↓</span><small>Combine order and task information</small></div>
+      <article class="first-mile-flow-card dashboard">
+        <div class="first-mile-combined-toolbar pickup-combined-toolbar">
+          <div class="pickup-combined-controls">
+            <input id="firstMileCombinedSearch" type="search" placeholder="Search pickup point, order, seller, rider…" autocomplete="off">
+            <select id="firstMileTaskStatusFilter" aria-label="Filter by pickup status" hidden style="display:none">
+              <option value="all">All statuses</option>
+            </select>
+            <div class="pickup-copy-actions" aria-label="Copy pickup data">
+              <button class="btn" id="copyFirstMileForSheet" type="button" disabled title="Copy eligible pickup orders and standalone Inbounded/OnHold task rows for the spreadsheet">Copy for Sheet</button>
+              <button class="btn" id="copyFMHubInventory" type="button" disabled title="Copy Pickup Orders with ETA today">FM Hub Inventory</button>
+              <button class="btn" id="copyPickupTaskManagement" type="button" disabled title="Copy Pickup Tasks created today">Pickup Task Management</button>
+            </div>
+            <button class="btn primary" id="syncFirstMileAll" type="button">↻ Sync Pickup Orders + Tasks</button>
+          </div>
+          <div class="pickup-status-strip">
+            <span id="firstMileCombinedMeta">Pickup Orders appear by today's ETA. All Badoc Hub Pickup Tasks created today also appear, including tasks without a matching order.</span>
+            <div id="firstMileAutoAlertControls" hidden style="display:none">
+              <button class="btn" id="enableFirstMileAlarm" type="button" hidden>Enable alarm sound</button>
+              <button class="btn" id="ackFirstMileAlarm" type="button" hidden>Acknowledge Alarm</button>
+              <span id="firstMileAutoAlertStatus" class="hint" aria-live="polite">Checking unassigned alarm and sound…</span>
+            </div>
+          </div>
+          <details class="pickup-sync-details">
+            <summary>Sync details</summary>
+            <div id="firstMileLastUpdated" class="hint" style="margin-top:5px;font-size:11px" aria-live="polite">Last updated (PHT) — Orders: Not yet · Tasks: Not yet</div>
+            <div id="firstMileBaselineStatus" class="hint" style="margin-top:4px;font-size:11px" aria-live="polite">First-sync baseline will be saved automatically before today’s first successful export is replaced.</div>
+          </details>
+        </div>
+        <div id="firstMileCombinedTable" class="first-mile-combined-table"><div class="first-mile-combined-empty">Sync Pickup Orders + Tasks to show today's pickup activity.</div></div>
+        <details id="firstMileUnmatchedPanel" hidden style="margin-top:12px;border:1px solid var(--border-color,#d8e0e8);border-radius:10px;padding:10px 12px;background:var(--card-bg,transparent)" open>
+          <summary id="firstMileUnmatchedSummary" style="cursor:pointer;font-weight:700">Unmatched Tasks</summary>
+          <p class="hint" style="margin:8px 0">Unmatched tasks are now included in the main results, regardless of status. This panel is retained for compatibility.</p>
+          <div id="firstMileUnmatchedTable" style="overflow:auto"></div>
+        </details>
+      </article>
+    </div>
+    <div class="hint first-mile-local-note">Pickup Orders appear when ETA is today. All Badoc Hub Pickup Tasks created today also appear, even without a matching order. Safely matched tasks stay on the order row; unmatched tasks appear separately with their original status and rider.</div>
+  </div>
+</section>
+
+<section id="actualScannedByRiders" class="page" aria-label="Actual Scanned by Riders">
+  <div class="section">
+    <div class="area-head"><h2>Actual Scanned by Riders</h2><span class="hint" id="actualScannedSourceStatus">Waiting for Assigned Today cloud data</span></div>
+    <div class="actual-scan-kpis">
+      <div class="kpi"><div class="num" id="actualScannedParcels">0</div><div class="lab">ASSIGNED PARCELS</div></div>
+      <div class="kpi"><div class="num" id="actualScannedRiders">0</div><div class="lab">ASSIGNED RIDERS</div></div>
+      <div class="kpi"><div class="num" id="actualScanned3WH">0</div><div class="lab">3WH</div></div>
+      <div class="kpi"><div class="num" id="actualScanned2WH">0</div><div class="lab">2WH</div></div>
+      <div class="kpi"><div class="num" id="actualScannedFlexi">0</div><div class="lab">FLEXI</div></div>
+      <div class="kpi"><div class="num" id="actualScannedMismatches">0</div><div class="lab">RIDER MISMATCHES</div></div>
+    </div>
+    <p class="actual-scan-note" id="actualScannedNote">Rider attribution comes from the Planning Board Assigned Today export and is synchronized through shared cloud storage. This is assignment data, not proof of a physical scan event.</p>
+    <p class="actual-scan-note" id="actualScannedHistoryCloudStatus" aria-live="polite">OnHold history: checking shared cloud sync…</p>
+  </div>
+  <div class="section">
+    <div class="actual-scan-section-head"><h2>Assigned Today Rider Workload</h2><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn secondary" type="button" id="actualScanReset">Reset Filters</button><button class="btn secondary" type="button" id="actualScannedExport">Export Filtered CSV</button></div></div>
+    <div class="actual-scan-filters">
+      <div><label for="actualScanSearch">SEARCH</label><input id="actualScanSearch" type="search" placeholder="Rider, ID, tracking number or town"></div>
+      <div><label for="actualScanDate">ASSIGNED DATE</label><select id="actualScanDate"><option value="">All dates</option></select></div>
+      <div><label for="actualScanRider">RIDER</label><select id="actualScanRider"><option value="">All riders</option></select></div>
+      <div><label for="actualScanVehicle">VEHICLE</label><select id="actualScanVehicle"><option value="">All vehicles</option><option value="3WH">3WH</option><option value="2WH">2WH</option><option value="FLEXI">Flexi</option><option value="UNKNOWN">Unknown</option></select></div>
+      <div><label for="actualScanTown">TOWN</label><select id="actualScanTown"><option value="">All towns</option></select></div>
+      <div><label for="actualScanCompare">ASSIGNMENT</label><select id="actualScanCompare"><option value="">All assignments</option><option value="Match">Match</option><option value="Mismatch">Mismatch</option><option value="No planned rider">No planned rider</option><option value="No assigned rider">No assigned rider</option></select></div>
+      <div><label for="actualScanStatus">STATUS</label><select id="actualScanStatus"><option value="">All statuses</option></select></div>
+    </div>
+    <div class="actual-scan-table-wrap"><table class="actual-scan-table">
+      <thead><tr><th>RIDER</th><th>VEHICLE</th><th class="num">PARCELS</th><th class="num">DELIVERED</th><th class="num">EVER / CURRENT ONHOLD</th><th class="num">MISMATCH</th><th>TOWN BREAKDOWN</th></tr></thead>
+      <tbody id="actualScannedRiderBody"><tr><td colspan="7" class="actual-scan-empty">No Assigned Today data loaded.</td></tr></tbody>
+    </table></div>
+  </div>
+  <div class="section">
+    <div class="actual-scan-section-head"><h2>Assigned Town Distribution</h2><span class="hint">Planning Board rider compared with the planned town rider</span></div>
+    <div class="actual-scan-table-wrap"><table class="actual-scan-table">
+      <thead><tr><th>TOWN</th><th>ASSIGNED RIDER</th><th>ATTRIBUTED RIDERS</th><th class="num">ASSIGNED PARCELS</th><th class="num">MISMATCHES</th></tr></thead>
+      <tbody id="actualScannedTownBody"><tr><td colspan="5" class="actual-scan-empty">No town scan data loaded.</td></tr></tbody>
+    </table></div>
+  </div>
+  <div class="section actual-scan-detail" id="actualScannedDetail" hidden>
+    <div class="actual-scan-section-head"><h2 id="actualScannedDetailTitle">Rider Parcels</h2><button type="button" class="btn secondary" id="actualScannedDetailClose">Close</button></div>
+    <div class="actual-scan-table-wrap"><table class="actual-scan-table">
+      <thead><tr><th>ORDER ID</th><th>SPX TRACKING NUMBER</th><th>TOWN</th><th>STATUS</th><th>PLANNING BOARD RIDER</th><th>ASSIGNED RIDER</th><th>RESULT</th></tr></thead>
+      <tbody id="actualScannedDetailBody"></tbody>
+    </table></div>
+    <p class="actual-scan-note" id="actualScannedDetailNote"></p>
+  </div>
+</section>
+
+<section id="volumeForecastBoard" class="page" aria-label="Volume Forecast Planning Board">
+  <div class="forecast-board-sync-toolbar">
+    <button class="btn primary" id="syncVolumeForecastFromSPX" type="button" title="Run the same SPX inbound import used by Planning Board: Received, Transporting, Transported, LH Packed, and Packing">↻ Sync Volume Forecast</button>
+    <span id="forecastBoardSyncStatus" class="hint" aria-live="polite" hidden>Not yet synced</span>
+    <span id="forecastBoardState" hidden>Loading all-day parcel data…</span>
+  </div>
+  <div class="kpis forecast-board-kpis">
+    <div class="kpi"><div class="num" id="forecastBoardTotal">0</div><div class="lab">TOTAL PARCELS</div><div class="desc">Unique SPX tracking numbers · all day</div></div>
+    <div class="kpi"><div class="num" id="forecastBoardBadoc">0</div><div class="lab">BADOC</div><div class="desc">Eligible parcels in Badoc towns</div></div>
+    <div class="kpi"><div class="num" id="forecastBoardPinili">0</div><div class="lab">PINILI</div><div class="desc">Eligible parcels in Pinili towns</div></div>
+    <div class="kpi"><div class="num" id="forecastBoardBulky">0</div><div class="lab">BULKY TOTAL</div><div class="desc">Chargeable weight ≥ 4.00 kg</div></div>
+    <div class="kpi"><div class="num" id="forecastBoardHighValue">0</div><div class="lab">HIGH VALUE</div><div class="desc">High Value = Y</div></div>
+    <div class="kpi"><div class="num" id="forecastBoardStations">0</div><div class="lab">CURRENT STATIONS</div><div class="desc">Stations with eligible parcels</div></div>
+  </div>
+  <div class="section forecast-board-status-manager">
+    <div class="forecast-board-status-manager-head">
+      <div>
+        <h2>Status Breakdown</h2>
+      </div>
+      <div class="forecast-board-status-manager-actions">
+        <button class="btn" type="button" id="forecastBoardStatusAll">ALL</button>
+        <button class="btn" type="button" id="forecastBoardStatusNone">NONE</button>
+      </div>
+    </div>
+    <div class="forecast-board-status-controls" id="forecastBoardStatusControls"></div>
+  </div>
+  <div class="forecast-board-status-grid" id="forecastBoardStatusStats"></div>
+  <div class="section">
+    <div class="area-head"><h2>BADOC</h2><span class="forecast-board-area-note">Forecast parcels by town</span></div>
+    <div class="town-grid forecast-board-town-grid" id="forecastBoardBadocGrid"></div>
+  </div>
+  <div class="section">
+    <div class="area-head"><h2>PINILI</h2><span class="forecast-board-area-note">Forecast parcels by town</span></div>
+    <div class="town-grid forecast-board-town-grid" id="forecastBoardPiniliGrid"></div>
+  </div>
+  <div class="section forecast-board-records">
+    <div class="forecast-board-records-head">
+      <h2>Forecast Parcel Records <span id="forecastBoardRecordMeta"></span></h2>
+      <div class="forecast-board-record-actions">
+        <button class="btn" type="button" id="forecastBoardExport">Export CSV</button>
+        <button class="btn" type="button" id="forecastBoardCopy">Copy Tracking Numbers</button>
+      </div>
+    </div>
+    <div class="toolbar records-filter-toolbar forecast-board-filters">
+      <div><label for="forecastBoardSearch">Search</label><input id="forecastBoardSearch" type="search" placeholder="Tracking, Order ID, town…" autocomplete="off"></div>
+      <div><label for="forecastBoardTown">Town</label><select id="forecastBoardTown"><option value="">All towns</option></select></div>
+      <div><label for="forecastBoardStation">Current Station</label><select id="forecastBoardStation"><option value="">All stations</option></select></div>
+      <div><label for="forecastBoardStatus">Status</label><select id="forecastBoardStatus"><option value="">All statuses</option></select></div>
+      <button class="btn" type="button" id="forecastBoardClearFilters">Clear Filters</button>
+    </div>
+    <div class="tablewrap forecast-board-table-wrap" id="forecastBoardTable"></div>
+    <div class="forecast-board-pagination" id="forecastBoardPagination"></div>
+  </div>
+</section>
+
+<section id="linehaul" class="page">
+  <div class="section">
+    <div class="collapseHead">
+      <h2 style="margin:0">Linehaul Tasks</h2>
+      <span class="hint" id="linehaulStatus">0 tasks</span>
+    </div>
+    <div class="linehaul-tools">
+      <button class="btn primary" id="syncLinehaulFromSPX" type="button" title="Export the Pending Receive TO List from SPX and sync incoming linehaul tasks into BADOC HUB">↻ Sync Incoming Linehauls</button>
+      <span id="linehaulSpxSyncStatus" class="hint" aria-live="polite"></span>
+    </div>
+    <div class="lh-kpi-cards">
+      <div class="lh-kpi-card"><div class="lh-kpi-value" id="lhKpiIncoming">0</div><div class="lh-kpi-label">TOTAL INCOMING VOLUME</div></div>
+      <div class="lh-kpi-card"><div class="lh-kpi-value" id="lhKpiTotal">0</div><div class="lh-kpi-label">RECEIVED IN CAGAYAN DC</div></div>
+      <button type="button" class="lh-kpi-card lh-doid-card" id="lhDoidCard"><div class="lh-kpi-value" id="lhKpiDoid">0</div><div class="lh-kpi-label">DOID</div></button>
+    </div>
+    <div id="lhDoidPanel" class="lh-doid-panel" style="display:none">
+      <div class="lh-doid-panel-head">
+        <strong>DUPLICATE SPX TN</strong>
+        <button type="button" class="btn" id="lhDoidClose">Close</button>
+      </div>
+      <div id="lhDoidList"></div>
+    </div>
+    <div class="lh-arrival-all-control" id="lhArrivalAllControl">
+      <label for="lhAllArrivingInTime" title="Check to mark every active incoming linehaul task as arriving on time.">
+        <input type="checkbox" id="lhAllArrivingInTime">
+        <span>ALL INCOMING LINEHAULS ARRIVING ON TIME</span>
+      </label>
+      <span class="lh-arrival-all-note">When checked, all linehaul task volumes can be included in Dashboard and Planning Board incoming volume.</span>
+    </div>
+    <div class="lh-dashboard">
+      <div id="linehaulTaskTownDashboard"></div>
+    </div>
+
+    <div class="tablewrap" id="linehaulTaskDetails" style="display:none">
+      <table class="table" id="linehaulTable">
+        <thead><tr>
+          <th>LINEHAUL TASK ID</th><th>SPX TN</th><th>TOWN</th><th>TO NUMBER</th><th>STATUS</th>
+        </tr></thead>
+        <tbody id="linehaulBody"><tr><td colspan="7" class="empty">No linehaul tasks yet.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section id="history" class="page"><div class="section"><h2>Upload History</h2><div id="historyGrid" class="history"></div></div></section>
+
+  <section id="towns" class="page"><div class="section">
+    <h2>Town Management</h2><div class="hint" style="margin-bottom:12px">Admin only. Towns are kept in the exact order shown on your reference sheet. Removing a town makes matching parcels misrouted.</div>
+    <div class="settings-grid"><div class="section"><h2>BADOC</h2><div id="badocEdit" class="listbox"></div><button class="btn primary" id="addBadoc">Add Badoc town</button></div>
+    <div class="section"><h2>PINILI</h2><div id="piniliEdit" class="listbox"></div><button class="btn primary" id="addPinili">Add Pinili town</button></div></div>
+  </div></section>
+
+  
+
+<section id="ridersData" class="page">
+  <div class="section">
+    <div class="area-head"><h2>Riders Data <span id="ridersMeta"></span></h2></div>
+    <div class="toolbar riders-toolbar" role="group" aria-label="Riders Data filters and actions">
+      <div class="riders-search-field"><label for="ridersSearch">Search Rider</label><input id="ridersSearch" type="search" placeholder="Driver name, ID, plate, agency…" autocomplete="off"></div>
+      <div class="riders-vehicle-field"><label for="ridersVehicle">Vehicle Type</label><select id="ridersVehicle"><option value="">All</option></select></div>
+      <div class="riders-status-field"><label for="ridersStatus">SPX Status</label><select id="ridersStatus"><option value="">All</option></select></div>
+      <label class="riders-active-only-control" for="ridersActiveOnly"><input id="ridersActiveOnly" type="checkbox" checked><span>Show active riders only</span></label>
+      <label class="btn riders-upload-control" style="cursor:pointer">Upload Riders CSV<input id="ridersCsvFile" type="file" accept=".csv,text/csv" style="display:none"></label>
+      <button type="button" class="btn danger riders-clear-control" id="clearAllRidersData" title="Clear all Riders Data from this device and shared cloud storage">Clear All Rider Data</button>
+    </div>
+    <div id="ridersSummary" class="kpis" style="margin-top:12px"></div>
+    <div style="overflow:auto;margin-top:12px">
+      <table class="data-table" id="ridersTable"><thead></thead><tbody></tbody></table>
+    </div>
+    <div id="ridersPagination" class="riders-pagination" style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px"></div>
+    <div class="hint" id="ridersHint" style="margin-top:8px">No built-in rider list is included. Upload the current Riders CSV to populate this table.</div>
+  </div>
+</section>
+<section id="dailyHistory" class="page">
+  <div class="dh2">
+    <div class="dh2-head">
+      <div class="dh2-title"><span id="dh2Mode" class="dh2-badge is-live">LIVE</span><span class="dh2-sub">Today is live. Past days are saved snapshots.</span></div>
+      <div class="dh2-actions">
+        <button type="button" class="btn" id="dailyHistoryRefreshBtn" title="Reload saved days">↻ Refresh</button>
+        <button type="button" class="btn dh2-primary" id="dailyHistoryCaptureBtn" title="Save today's snapshot to the cloud">⬆ Capture Now</button>
+      </div>
+    </div>
+    <div class="dh2-datebar">
+      <button type="button" id="dh2Prev" aria-label="Previous saved day">‹</button>
+      <input id="dailyHistoryDate" type="date" aria-label="Select Data date">
+      <button type="button" id="dh2Next" aria-label="Next day">›</button>
+      <span class="dh2-datelabel" id="dh2DateLabel"></span>
+      <div class="dh2-chips" id="dh2Chips" aria-label="Recent days"></div>
+    </div>
+    <div id="dailyHistoryDashboard" class="dh2-body"><div class="dh2-skel"><i></i><i></i><i></i><i></i></div></div>
+  </div>
+</section>
+<section id="reports" class="page">
+  <div class="card reports-workspace" style="padding:20px;min-height:260px">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+      <span aria-hidden="true" style="font-size:22px;line-height:1">▤</span>
+      <h2 style="margin:0">Reports</h2>
+    </div>
+    <p style="margin:0;color:var(--muted)">Select a report category, then copy its data.</p>
+    
+    <div class="reports-tabs" role="tablist" aria-label="Report categories">
+      <button type="button" class="reports-tab" id="report-tab-nol3" role="tab" aria-selected="true" aria-controls="report-panel-nol3" tabindex="0" data-report-tab="nol3">NOL3 Dashboard</button>
+      <button type="button" class="reports-tab" id="report-tab-hourly" role="tab" aria-selected="false" aria-controls="report-panel-hourly" tabindex="-1" data-report-tab="hourly">Hourly</button>
+      <button type="button" class="reports-tab" id="report-tab-pickup" role="tab" aria-selected="false" aria-controls="report-panel-pickup" tabindex="-1" data-report-tab="pickup">Pickup</button>
+      <button type="button" class="reports-tab" id="report-tab-performance" role="tab" aria-selected="false" aria-controls="report-panel-performance" tabindex="-1" data-report-tab="performance">Performance</button>
+      <button type="button" class="reports-tab" id="report-tab-consolidated" role="tab" aria-selected="false" aria-controls="report-panel-consolidated" tabindex="-1" data-report-tab="consolidated">Consolidated</button>
+    </div>
+
+    <div id="report-panel-nol3" class="reports-panel" role="tabpanel" aria-labelledby="report-tab-nol3" data-report-panel="nol3">
+      <div class="reports-group">
+        <h4>Inventory</h4>
+        <div class="reports-copy-grid">
+          <button type="button" class="reports-copy-btn" data-report-copy="lm-inventory">⧉ LM HUB INVENTORY</button>
+          <button type="button" class="reports-copy-btn" data-report-copy="fm-inventory">⧉ FM HUB INVENTORY</button>
+          <button type="button" class="reports-copy-btn" data-report-copy="pickup-task-management">⧉ PICKUP TASK MANAGEMENT</button>
+        </div>
+        <div class="reports-source-note">LM HUB INVENTORY copies filtered Planning Board parcel rows. FM HUB INVENTORY and PICKUP TASK MANAGEMENT use the same Pickup menu copy source, row filters, and TSV formatting.</div>
+      </div>
+      <div class="reports-group">
+        <h4>Hourly AT</h4>
+        <div class="reports-copy-grid">
+          <button type="button" class="reports-copy-btn" data-report-copy="assignment-task">⧉ Assignment Task</button>
+          <button type="button" class="reports-copy-btn" data-report-copy="batch-search-result">⧉ Batch Search Result</button>
+        </div>
+      </div>
+      <div class="reports-copy-status" data-report-copy-status aria-live="polite"></div>
+    </div>
+
+    <div id="report-panel-hourly" class="reports-panel" role="tabpanel" aria-labelledby="report-tab-hourly" data-report-panel="hourly" hidden>
+      <div class="reports-group"><h3>Hourly</h3><div class="reports-copy-grid" style="margin-top:12px"><button type="button" class="reports-copy-btn" data-report-copy="hourly">⧉ Hourly</button></div></div>
+      <div class="reports-copy-status" data-report-copy-status aria-live="polite"></div>
+    </div>
+    <div id="report-panel-pickup" class="reports-panel" role="tabpanel" aria-labelledby="report-tab-pickup" data-report-panel="pickup" hidden>
+      <div class="reports-group"><h3>Pickup</h3><div class="reports-copy-grid" style="margin-top:12px"><button type="button" class="reports-copy-btn" data-report-copy="pickup">⧉ Pickup</button></div></div>
+      <div class="reports-copy-status" data-report-copy-status aria-live="polite"></div>
+    </div>
+    <div id="report-panel-performance" class="reports-panel" role="tabpanel" aria-labelledby="report-tab-performance" data-report-panel="performance" hidden>
+      <div class="reports-group"><h3>Performance</h3><div class="reports-copy-grid" style="margin-top:12px"><button type="button" class="reports-copy-btn" data-report-copy="performance">⧉ Performance</button></div></div>
+      <div class="reports-copy-status" data-report-copy-status aria-live="polite"></div>
+    </div>
+    <div id="report-panel-consolidated" class="reports-panel" role="tabpanel" aria-labelledby="report-tab-consolidated" data-report-panel="consolidated" hidden>
+      <div class="reports-group"><h3>Consolidated</h3><div class="reports-copy-grid" style="margin-top:12px"><button type="button" class="reports-copy-btn" data-report-copy="consolidated">⧉ Consolidated</button></div></div>
+      <div class="reports-copy-status" data-report-copy-status aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script src="js/090-reports-tabs.js?v=4b2f9bc2" id="badoc-reports-tabs-runtime" defer></script>
+</section>
+<section id="kpi" class="page">
+  <div class="kpi-sheet" id="kpiLiveSheet">
+    <div class="kpi-sheet-head">
+      <div><div class="kpi-sheet-sub" id="kpiMonthLabel"></div><h2 id="kpiMonth">Loading…</h2></div>
+      <div class="kpi-sheet-score"><span>OVERALL SCORE</span><strong id="sheetScore">—</strong></div>
+    </div>
+    <div class="kpi-meta" id="kpiMeta">
+      <div><span>Region</span><b id="kpiRegion">—</b></div>
+      <div><span>Subregion</span><b id="kpiSubregion">—</b></div>
+      <div><span>Current Station</span><b id="kpiStation">—</b></div>
+      <div><span>Grade</span><b id="kpiGrade">—</b></div>
+      <div><span>Remarks</span><b id="kpiRemarks">—</b></div>
+    </div>
+    <div id="kpiCategories"></div>
+    <div class="kpi-category kpi-m1-sheet" id="kpiM1Wrap" style="display:none">
+      <div class="kpi-category-title kpi-m1-toggle" id="m1Toggle" role="button" tabindex="0" aria-expanded="false">
+        <span id="m1ToggleLabel">M-1</span><em>▸ COLLAPSED</em>
+      </div>
+      <div class="kpi-m1-body" id="m1Body" class="m1-collapsed"></div>
+    </div>
+    <div class="hint" id="kpiStatus">GOOGLE SHEET • LOADING</div>
+  </div>
+</section>
+
+<section id="dailyRiderPerformance" class="page">
+  <div class="section performance-page">
+    <div class="collapseHead performance-head">
+      <div>
+        <h2 style="margin:0">Rider Performance Table</h2>
+        <span class="hint">Daily Data • Calculated from the files uploaded in Parcel Count</span>
+      </div>
+    </div>
+    <div class="performance-toolbar">
+      <input id="riderPerformanceSearch" type="search" placeholder="Search rider, ID, agency, or vehicle…" autocomplete="off">
+    </div>
+    <div class="performance-summary">
+      <div><strong id="riderPerformanceRiders">0</strong><span>Riders</span></div>
+      <div><strong id="riderPerformanceParcels">0</strong><span>Unique Parcels</span></div>
+      <div><strong id="riderPerformanceCod">₱0</strong><span>COD</span></div>
+    </div>
+    <div class="performance-status-line" id="riderPerformanceStatus">PARCEL COUNT • READY</div>
+    <div class="performance-table-wrap">
+      <table class="performance-table">
+        <thead><tr><th>Rider ID</th><th>Rider Name</th><th>Agency</th><th>Vehicle Type</th><th>Parcels</th><th>Delivered</th><th>On Hold</th><th>COD</th></tr></thead>
+        <tbody id="riderPerformanceTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="instructions" class="page">
+  <div class="instructions-simple">
+    <div class="instructions-simple-panel">
+      <h3>SYNC INSTRUCTIONS</h3>
+      <div id="instructionsContent" class="instructions-simple-list" aria-label="Daily sync instructions">
+        <p>SYNC ALL</p>
+        <p>3AM - FOR PLANNING</p>
+        <p>4AM - FOR CFR1</p>
+        <p>AFTER DISPATCH</p>
+        <p>EOD</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="settings" class="page settings-center">
+  <div class="section settings-panel" id="localOnlyModeNotice">
+    <h2>1. Connection &amp; Sync</h2>
+    <p class="hint">Live status for the dashboard cloud, First Mile shared data, and the SPX extension.</p>
+    <div class="settings-status-grid">
+      <div class="settings-status-item"><span>Dashboard Cloud</span><strong id="settingsDashboardCloudStatus">Checking…</strong><small id="settingsDashboardCloudDetail">Reading current cloud connection</small></div>
+      <div class="settings-status-item"><span>First Mile Sync</span><strong id="settingsPickupCloudStatus">Checking…</strong><small id="settingsPickupCloudDetail">Reading Orders and Tasks sync state</small></div>
+      <div class="settings-status-item"><span>SPX Extension</span><strong id="settingsExtensionStatus">Checking…</strong><small id="settingsExtensionDetail">Checking this browser's extension bridge</small></div>
+      <div class="settings-status-item"><span>Last successful sync</span><strong id="settingsLastSync">—</strong><small id="settingsLastSyncDetail">This device</small></div>
+    </div>
+    <div class="settings-actions-row">
+      <div id="cloudTestCard"><button id="cloudTestBtn" type="button">Test Cloud Connection</button><span id="cloudTestResult">Not tested</span></div>
+      <button class="btn" id="settingsRefreshStatus" type="button">Refresh Status</button>
+      <button type="button" class="syncall-health" id="syncHealthOpen" title="See recent sync activity, stale data, and errors">Open Sync Health</button>
+    </div>
+  </div>
+
+  <div class="section settings-panel" id="settingsStoragePanel">
+    <div class="settings-panel-head">
+      <div><h2>2. Storage Information</h2><p class="hint">Storage used by Badoc Hub in this browser. Cloud storage usage is reported separately when the provider exposes it.</p></div>
+      <button class="btn" id="settingsStorageRefresh" type="button">↻ Refresh</button>
+    </div>
+    <div class="settings-storage-grid">
+      <div class="settings-storage-item"><span>Browser storage used</span><strong id="settingsStorageUsage">Not checked</strong><small id="settingsStorageUsageDetail">Origin-wide usage</small></div>
+      <div class="settings-storage-item"><span>Browser storage quota</span><strong id="settingsStorageQuota">—</strong><small id="settingsStorageQuotaDetail">Available browser quota</small></div>
+      <div class="settings-storage-item"><span>Parcel uploads</span><strong id="settingsParcelStorage">Not checked</strong><small id="settingsParcelStorageDetail">IndexedDB batches</small></div>
+      <div class="settings-storage-item"><span>First Mile files</span><strong id="settingsPickupStorage">Not checked</strong><small id="settingsPickupStorageDetail">Orders, Tasks, and point names</small></div>
+      <div class="settings-storage-item"><span>Browser app settings</span><strong id="settingsLocalStorage">Not checked</strong><small id="settingsLocalStorageDetail">Local storage size</small></div>
+      <div class="settings-storage-item"><span>Storage persistence</span><strong id="settingsStoragePersistence">Not checked</strong><small id="settingsStoragePersistenceDetail">Browser eviction protection</small></div>
+      <div class="settings-storage-item"><span>Shared cloud storage</span><strong id="settingsCloudStorage">Not checked</strong><small id="settingsCloudStorageDetail">Shared exported-files bucket</small></div>
+    </div>
+    <p class="hint settings-storage-footnote" id="settingsStorageStatus" aria-live="polite">Select Refresh to measure this browser's stored data.</p>
+  </div>
+
+  <div class="section settings-panel" id="settingsAlertsPanel">
+    <h2>3. Notifications &amp; Alerts</h2>
+    <!-- Pickup unassigned alarm is checked after the Orders + Tasks rider lookup completes. -->
+    <p class="hint">Control new-unassigned alerts in the Pickup menu. Browser permission is separate from the dashboard's notification preference.</p>
+    <div class="settings-toggle-list">
+      <label class="settings-toggle-row" for="settingsAlarmEnabled"><span><strong>Unassigned Pickup Alarm</strong><small>Detect and alert when new unassigned pickup groups appear.</small></span><input type="checkbox" id="settingsAlarmEnabled" checked></label>
+      <label class="settings-toggle-row" for="settingsSoundEnabled"><span><strong>Alarm Sound</strong><small>Play the repeating sound while an unassigned alarm is active.</small></span><input type="checkbox" id="settingsSoundEnabled" checked></label>
+      <label class="settings-toggle-row" for="settingsBrowserNotifications"><span><strong>Browser Notifications</strong><small>Show a desktop notification when a new unassigned pickup group is detected.</small></span><input type="checkbox" id="settingsBrowserNotifications" checked></label>
+    </div>
+    <div class="settings-actions-row">
+      <span class="hint" id="settingsNotificationPermission" aria-live="polite">Checking browser notification permission…</span>
+      <button class="btn" id="settingsRequestNotificationPermission" type="button">Allow Notifications</button>
+      <button class="btn" id="settingsTestSound" type="button">Test Sound</button>
+      <button class="btn" id="settingsTestNotification" type="button">Test Notification</button>
+    </div>
+  </div>
+
+  <div class="section settings-panel" id="settingsMaintenancePanel">
+    <h2>4. Maintenance &amp; Reset</h2>
+    <div class="settings-maintenance-group">
+      <div><strong>CFR1</strong><p class="hint">Rebuild today's CFR1 eligible-parcel list and 7:00 AM count freeze from the parcel data currently available on this device.</p></div>
+      <button class="btn danger" id="resetCfr1" type="button">Reset CFR1</button>
+    </div>
+    <div id="cfr1CloudSyncStatus" class="hint settings-cfr1-status">CFR1 cloud sync initializes when cloud storage is available.</div>
+    <div class="settings-danger-zone">
+      <strong>Clear all data</strong>
+      <p>This clears operational uploads and working data from this device and their current shared cloud copies:</p>
+      <ul>
+        <li>Upload Exported parcel batches and shared parcel upload.</li>
+        <li>Linehaul Task records, town/packed-row/export data, and shared linehaul data.</li>
+        <li>First Mile Pickup Orders, Pickup Tasks, saved Pickup Point ID/name directory, and local first-sync baselines.</li>
+        <li>Exemptions from this device and shared cloud.</li>
+      </ul>
+      <p class="hint">It keeps town/station settings, Riders Data, Daily History, dashboard preferences, and CFR1. Historical cloud First Mile baseline files are retained.</p>
+      <div class="settings-clear-confirm">
+        <label for="settingsClearDataWord">Type <strong>CLEAR DATA</strong> to enable this action.</label>
+        <input id="settingsClearDataWord" type="text" autocomplete="off" spellcheck="false" placeholder="Type CLEAR DATA">
+        <button class="btn danger" id="clearData" type="button" disabled>Clear all data</button>
+      </div>
+    </div>
+    <span id="backup" style="display:none"></span><span id="restoreBtn" style="display:none"></span><input id="restoreFile" type="file" accept=".json" style="display:none">
+  </div>
+
+  <div class="section settings-panel" id="settingsAppInfoPanel">
+    <h2>5. Application Information</h2>
+    <div class="settings-info-grid">
+      <div><span>Dashboard version</span><strong id="settingsDashboardVersion">—</strong></div>
+      <div><span>Required extension version</span><strong id="settingsRequiredExtension">—</strong></div>
+      <div><span>Detected extension</span><strong id="settingsDetectedExtension">—</strong></div>
+      <div><span>Browser</span><strong id="settingsBrowser">—</strong></div>
+    </div>
+    <p class="hint" id="settingsAppInfoNote">Extension status is detected on this device and may differ between browsers.</p>
+    <button class="btn" id="settingsRefreshAppInfo" type="button">Refresh Application Status</button>
+  </div>
+</section>
+
+<section id="receivedChecking" class="page received-checking-page" aria-label="Dispatch">
+    <div class="received-checking-frame-shell">
+      <iframe
+        id="receivedCheckingFrame"
+        class="received-checking-frame"
+        srcdoc=""
+        title="Dispatch — Badoc Hub parcel operations"
+        referrerpolicy="same-origin"
+      ></iframe>
+    </div>
+  </section>
+
+<section aria-label="POD/POOH Checker" class="page pod-pooh-checker-page" id="podPoohChecker">
+
+<div aria-live="polite" aria-modal="true" class="loading-overlay" id="spxLoading" role="dialog"><div class="loading-box"><div class="spinner"></div><h2>Preparing SPX Portal…</h2><p>Badoc Hub will reuse an existing SPX tab or open one in the background. You will stay on this checker.</p></div></div><div class="grid">
+<div>
+
+<section class="card">
+<h2>Paste OIDs</h2>
+<textarea id="oids" placeholder="Paste one OID per line" spellcheck="false" wrap="off"></textarea>
+<div class="row"><button id="check">Check OIDs</button><button class="secondary" id="spxOnhold">OnHold</button><button class="secondary" id="onholdToday">Assigned Parcels Today</button><button class="outline" id="clearOids">Clear OIDs</button></div>
+<div class="status" id="status">Paste OIDs, then click Check OIDs. SPX will be prepared automatically in the background.</div>
+<div class="progress"><div id="progressBar"></div></div>
+</section>
+</div>
+<div>
+
+<section class="card">
+<h2>Results <span class="muted" id="resultsCount"></span></h2>
+<div class="stat-row">
+<div class="stat"><span>Checked</span><strong id="countAll">0</strong></div>
+<div class="stat"><span>PASS</span><strong id="countPass">0</strong></div>
+<div class="stat"><span>FAIL</span><strong id="countFail">0</strong></div>
+</div>
+<div aria-label="Tier result totals" class="tier-stat-row">
+<div class="stat tier-stat tier1"><span>Tier 1</span><strong id="countTier1">0</strong></div>
+<div class="stat tier-stat tier2"><span>Tier 2</span><strong id="countTier2">0</strong></div>
+<div class="stat tier-stat tier3"><span>Tier 3</span><strong id="countTier3">0</strong></div>
+<div class="stat tier-stat tier4"><span>Tier 4</span><strong id="countTier4">0</strong></div>
+<div class="stat tier-stat tier5"><span>Tier 5</span><strong id="countTier5">0</strong></div>
+</div>
+<div aria-label="Filter results" class="filters row">
+<label>Result <select id="filterResult"><option value="ALL">All</option><option value="PASS">PASS</option><option value="FAIL">FAIL</option></select></label>
+<label>Tier <select id="filterTier"><option value="ALL">All tiers</option><option value="TIER 1">Tier 1</option><option value="TIER 2">Tier 2</option><option value="TIER 3">Tier 3</option><option value="TIER 4">Tier 4</option><option value="TIER 5">Tier 5</option></select></label>
+<label>Status <select id="filterStatus"><option value="ALL">All statuses</option></select></label>
+<label>Driver <select id="filterDriver"><option value="ALL">All drivers</option></select></label>
+<button class="outline secondary" id="resetFilters">Reset filters</button>
+</div>
+<div class="table-wrap"><table id="resultsTable"><thead><tr><th>OID</th><th>Result</th><th>Status</th><th>Driver Name</th><th>POD evidence</th></tr></thead><tbody id="results"><tr><td class="muted" colspan="5">No results yet.</td></tr></tbody></table></div>
+<div class="muted small" id="filterSummary" style="margin-top:10px"></div>
+<div aria-label="Results pagination" class="row pagination"><button class="outline secondary" disabled="" id="prevPage">← Previous</button><span class="muted small" id="pageIndicator">Page 1 / 1</span><button class="outline secondary" disabled="" id="nextPage">Next →</button></div>
+<div class="row"><button class="secondary" id="export">Export CSV</button><button class="secondary" id="copy">Copy results</button><button class="outline" id="clearResults">Clear results</button></div>
+</section>
+</div>
+</div>
+</section>
+
+<script src="js/100-received-checking-payload.js?v=ba6276a3" id="receivedCheckingEmbeddedHtml" defer></script>
+<script src="js/110-received-checking-loader.js?v=7e7864a0" id="receivedCheckingEmbeddedLoader" defer></script>
+
+</main>
+</div>
+
+<script src="js/120-app-core.js?v=3006f6f5" defer></script>
+
+<script src="js/130-kpi-m1-sheet.js?v=d31d12a2" defer></script>
+<nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Mobile navigation">
+  <button type="button" data-mobile-page="homeDashboard"><span class="mobile-ico">▣</span>Dashboard</button>
+  <button type="button" data-mobile-page="dashboard"><span class="mobile-ico">▦</span>Planning Board</button>
+  <button type="button" data-mobile-page="linehaul"><span class="mobile-ico">⇄</span>Linehaul Task</button>
+  <button type="button" data-mobile-page="receivedChecking"><span class="mobile-ico">✓</span>Received</button>
+  <button type="button" data-mobile-page="podPoohChecker"><span class="mobile-ico">◎</span>POD/POOH</button>
+<button type="button" data-mobile-page="dailyHistory"><span class="mobile-ico">◷</span>EOD Data</button>
+  <button type="button" data-mobile-page="kpi"><span class="mobile-ico">▣</span>KPI</button>
+  <button type="button" data-mobile-page="instructions"><span class="mobile-ico">☷</span>Instructions</button>
+  <button type="button" data-mobile-page="settings"><span class="mobile-ico">⚙</span>Settings</button>
+</nav>
+<script src="js/140-mobile-bottom-nav.js?v=a13afcef" defer></script>
+
+<script src="js/150-dashboard-ready-flag.js?v=701288ef" id="v2-runtime" defer></script>
+
+<!-- Removed duplicate M-1 click handler; the primary toggle handler owns this control. -->
+
+<script src="js/160-header-clock-disabled.js?v=66584e1e" id="v3-6-location-runtime-disabled" defer></script>
+
+<script src="js/170-mobile-nav-runtime.js?v=0e10c54a" id="v4-4-5-runtime" defer></script>
+
+<script src="js/180-parcel-filter-touch.js?v=34289f38" id="v5-2-2-parcel-filter-touch-runtime" defer></script>
+
+<script src="js/190-collapsed-score-sync.js?v=9fa17c19" id="m1-collapsed-score-sync" defer></script>
+<script src="js/200-cfr1-cloud-sync.js?v=5b653e13" id="badoc-cfr1-cloud-sync" defer></script>
+<script src="js/210-shared-cloud-sync.js?v=d266b6ac" id="cloud-shared-sync" defer></script>
+
+<script src="js/220-cloud-connection-test.js?v=5cdbf6ac" id="cloud-connection-test" defer></script>
+<script src="js/230-pwa-register.js?v=d5fb951d" id="badoc-hub-pwa-register" defer></script>
+
+<script src="js/240-operation-runtime.js?v=59469447" id="dashboard-operation-runtime" defer></script>
+
+<script src="js/250-misrouted-navigation.js?v=3207f7c3" id="integrated-misrouted-navigation" defer></script>
+
+<script src="js/260-kpi-menu-sync.js?v=e2c77a24" id="dashboard-kpi-menu-sync" defer></script>
+
+<script src="js/270-kpi-tone-sync.js?v=da6d4458" id="safe-dashboard-kpi-sync" defer></script>
+<script src="js/280-live-kpi-click.js?v=839ba9b3" id="dashboard-live-kpi-click" defer></script>
+
+<script src="js/290-kpi-needs-attention.js?v=4c15bd37" id="dashboard-kpi-needs-attention-sync" defer></script>
+<script src="js/300-dashboard-startup.js?v=20563591" id="dashboard-default-startup" defer></script>
+<script src="js/310-estimated-tomorrow-towns.js?v=f92d1b95" defer></script>
+
+<script src="js/320-estimated-tomorrow-recalc.js?v=fb812a32" defer></script>
+
+<script src="js/330-kpi-menu-final-fix.js?v=71da19ec" id="badoc-kpi-menu-final-fix" defer></script>
+
+<script src="js/340-app-health-runtime.js?v=d03b853b" id="badoc-app-health-runtime" defer></script>
+
+<script src="js/350-cfr1-native-notification.js?v=89e60240" defer></script>
+<script src="js/360-daily-operational-reset.js?v=5de6bae7" id="badoc-daily-operational-reset" defer></script>
+
+<script src="js/370-volume-forecast-navigation.js?v=a942d60c" id="dashboard-volume-forecast-navigation" defer></script>
+
+
+<div class="dashboard-parcel-detail-overlay" id="dashboardParcelDetailOverlay" aria-hidden="true">
+  <section class="dashboard-parcel-detail-modal" role="dialog" aria-modal="true" aria-labelledby="dashboardParcelDetailTitle">
+    <header class="dashboard-parcel-detail-head">
+      <div>
+        <strong id="dashboardParcelDetailTitle">Parcel Details</strong>
+        <span class="dashboard-parcel-detail-summary" id="dashboardParcelDetailSummary"></span>
+      </div>
+      <button class="dashboard-parcel-detail-close" id="dashboardParcelDetailClose" type="button" aria-label="Close">×</button>
+    </header>
+    <div class="dashboard-parcel-detail-note" id="dashboardParcelDetailNote" hidden></div>
+    <div class="dashboard-parcel-detail-body" id="dashboardParcelDetailBody"></div>
+  </section>
+</div>
+
+<script src="js/380-parcel-details.js?v=c53845f6" id="dashboard-parcel-details-script" defer></script>
+
+<div class="cfr1-detail-overlay" id="cfr1DetailOverlay" aria-hidden="true">
+  <div class="cfr1-detail-modal" role="dialog" aria-modal="true" aria-labelledby="cfr1DetailTitle">
+    <div class="cfr1-detail-head">
+      <strong id="cfr1DetailTitle">CFR1 Parcels</strong>
+      
+      <button class="cfr1-detail-close" id="cfr1DetailClose" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="cfr1-detail-tabs">
+      <button class="cfr1-detail-tab active" id="cfr1TabScanned" type="button">SCANNED (0)</button>
+      <button class="cfr1-detail-tab" id="cfr1TabUnscanned" type="button">UNSCANNED (0)</button>
+    </div>
+    <div class="cfr1-detail-body" id="cfr1DetailBody"></div>
+  </div>
+</div>
+
+<script src="js/390-cfr1-details.js?v=a1afd87d" id="cfr1-details-script" defer></script>
+
+<script src="js/400-parcel-multiselect.js?v=57a2c70b" id="v190-custom-parcel-multiselect" defer></script>
+
+<!-- v210: live Daily History + separated Rider Performance areas -->
+<!-- v218: color town-level SR % by success-rate threshold -->
+
+<script src="js/410-cloud-daily-history.js?v=cb739a6d" id="badoc-v206-cloud-daily-history" defer></script>
+
+<script src="js/420-sidebar-collapse-button.js?v=0fc6082b" defer></script>
+
+<!-- BADOC HUB: Parcel Count volume fix v1.1 -->
+<script src="js/430-parcel-volume-fix.js?v=822cc658" id="badoc-parcel-volume-fix-v11" defer></script>
+
+<script src="js/440-rider-dropdown-reposition.js?v=0eb0ed5a" id="v-rider-dropdown-absolute-body-reposition" defer></script>
+
+<div id="badocSpxBridgeInstallModal" role="dialog" aria-modal="true" aria-labelledby="badocSpxBridgeInstallerTitle" aria-describedby="badocSpxBridgeInstallerMessage">
+  <div class="badoc-bridge-installer-card">
+    <div class="badoc-bridge-installer-head"><div><h3 id="badocSpxBridgeInstallerTitle">Badoc Hub Extension is not installed</h3><p id="badocSpxBridgeInstallerMessage">Install the extension to use Dispatch, SPX syncing, and the POD/POOH Checker.</p></div></div>
+    <div class="badoc-bridge-actions"><button type="button" class="primary" id="badocSpxBridgeDownloadZip">Download ZIP File</button><button type="button" id="badocSpxBridgeInstallerClose2">Close</button></div>
+    <div id="badocSpxBridgeDownloadStatus" class="badoc-bridge-download-status" aria-live="polite"></div>
+  </div>
+</div>
+
+<script src="js/445-lazy-bridge-files.js?v=8109885b" id="badoc-lazy-bridge-files" defer></script>
+<script src="js/450-spx-bridge-installer.js?v=e81ce0d2" id="badoc-spx-bridge-installer-v3" defer></script>
+
+<div id="receivedCheckingBridgeInstallModal" role="dialog" aria-modal="true" aria-labelledby="rcBridgeTitle">
+  <div class="rc-bridge-card"><div class="rc-bridge-head"><div><h3 id="rcBridgeTitle">Badoc Hub Extension is not installed</h3><p>Install the extension to use Dispatch syncing features.</p></div></div>
+  <div class="rc-bridge-actions"><button type="button" id="rcBridgeInstallFiles">Download ZIP File</button><button type="button" id="rcBridgeClose">Close</button></div><div id="rcBridgeInstallStatus" class="rc-bridge-status" aria-live="polite"></div></div>
+</div>
+<script src="js/460-received-checking-bridge-installer.js?v=90dc5d4b" id="received-checking-bridge-installer" defer></script>
+
+<div class="badoc-op-backdrop" id="badocOperationModal" hidden aria-hidden="true">
+  <section class="badoc-op-dialog" role="dialog" aria-modal="true" aria-labelledby="badocOpTitle" aria-describedby="badocOpMessage">
+    <div class="badoc-op-head">
+      <div class="badoc-op-icon" id="badocOpIcon" aria-hidden="true">↻</div>
+      <div style="min-width:0;flex:1">
+        <div class="badoc-op-title" id="badocOpTitle">Working…</div>
+        <div class="badoc-op-subtitle">BADOC HUB · Badoc Hub Extension v<span data-required-extension-version>1.7.2</span></div>
+      </div>
+      <span class="badoc-op-state busy" id="badocOpState">In progress</span>
+    </div>
+    <div class="badoc-op-progress" id="badocOpProgress"><span></span></div>
+    <div class="badoc-op-message" id="badocOpMessage" role="status" aria-live="polite">Working…</div>
+    <div class="badoc-op-details" id="badocOpDetails"></div>
+    <div class="badoc-op-copy-feedback" id="badocOpCopyFeedback" role="status" aria-live="polite" hidden></div>
+    <div class="badoc-op-actions"><button id="badocOpCancel" type="button" hidden>Cancel</button><button class="primary" id="badocOpCopy" type="button" hidden>Copy Results</button><button id="badocOpClose" type="button" disabled>Working…</button></div>
+  </section>
+</div>
+<script src="js/470-operation-modal-controller.js?v=6f405a05" id="badoc-operation-modal-controller" defer></script>
+
+<script src="js/480-sync-all.js?v=4f2342fb" id="sync-all" defer></script>
+<script src="js/490-rate-colors.js?v=a25e7884" id="rate-colors" defer></script>
+
+
+<script src="js/500-health-ui.js?v=616547d2" id="badoc-health-ui" defer></script>
+<script src="js/510-volume-forecast-board.js?v=c85791f7" id="volume-forecast-board-v32-runtime" defer></script>
+
+
+
+<script src="js/520-pickup-cloud-sync.js?v=a269a84f" id="badoc-pickup-cloud-sync" defer></script>
+<script src="js/530-pickup-info-ui.js?v=299e7aca" id="badoc-pickup-info-ui" defer></script>
+
+<script src="js/540-eod-summary-sync.js?v=508b8dbc" id="dashboard-eod-summary-sync" defer></script>
+<script src="js/550-pod-checker-rpc.js?v=a6cbb4ba" id="badoc-pod-checker-rpc" defer></script>
+<script src="./extension/pod-checker/app.js?v=d3014535" defer></script>
+<script src="js/560-sidebar-state-sync.js?v=6f625cd0" id="badoc-sidebar-state-sync-v2" defer></script>
+<script src="js/570-settings-center.js?v=d41ee833" id="badoc-settings-center-runtime" defer></script>
+<script src="actual-scanned.js?v=e0dcf61a" defer></script>
+<script src="js/580-actual-scanned-onhold-history.js?v=76f6352e" defer></script>
+
+</body>
+</html>
