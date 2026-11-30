@@ -10,10 +10,19 @@ function manilaTodayKey(){
 }
 function norm(v){return String(v??"").trim().toUpperCase().replace(/\s+/g," ")}
 function key(v){return norm(v).replace(/[^A-Z0-9]/g,"")}
+// Column names repeat on every row, so normalise each distinct header once instead of
+// re-running the regex for every key on every lookup (same result, far fewer string ops).
+const HEADER_KEY_CACHE=new Map();
+function headerKey(name){
+  let k=HEADER_KEY_CACHE.get(name);
+  if(k===undefined){k=key(name);if(HEADER_KEY_CACHE.size>5000)HEADER_KEY_CACHE.clear();HEADER_KEY_CACHE.set(name,k)}
+  return k;
+}
 function value(row,names){
   const keys=Object.keys(row||{});
   for(const name of names){
-    const k=key(name),found=keys.find(x=>key(x)===k);
+    const k=headerKey(name);let found;
+    for(let i=0;i<keys.length;i++){if(headerKey(keys[i])===k){found=keys[i];break}}
     if(found&&String(row[found]??"").trim())return String(row[found]).trim();
   }
   return "";
@@ -200,11 +209,14 @@ function build(){
   });
 
   const records=[];
+  // Index the raw export rows by tracking key once (first match wins, like find()).
+  const assignedRawByKey=new Map();
+  assignedRawRows.forEach(row=>{const k=tnKeyOf(row);if(k&&!assignedRawByKey.has(k))assignedRawByKey.set(k,row)});
   eligibleByKey.forEach(entry=>{
     const tn=String(entry.trackingNumber||"").trim();
     const tnKey=String(entry.trackingKey||key(tn));
     const currentRow=currentByTn.get(tnKey)||null;
-    const exportRow=assignedRawRows.find(row=>tnKeyOf(row)===tnKey)||null;
+    const exportRow=assignedRawByKey.get(tnKey)||null;
     const assignedRow=exportRow||entry;
     // Current Parcel Count supplies the live status. Rider identity, date and
     // assigned-parcel eligibility come only from Planning Board Assigned Today.
@@ -412,8 +424,14 @@ window.addEventListener("badoc:assigned-today-ledger-updated",function(){
   }
 });
 window.addEventListener("badoc:riders-data-updated",render);
-document.addEventListener("input",function(e){if(e.target?.closest?.("#actualScannedByRiders .actual-scan-filters"))render()});
-document.addEventListener("change",function(e){if(e.target?.closest?.("#actualScannedByRiders .actual-scan-filters"))render()});
+let filterInputTimer=0;
+// Typing in the search box rebuilt the whole table on every keystroke; wait for a short pause.
+document.addEventListener("input",function(e){
+  if(!e.target?.closest?.("#actualScannedByRiders .actual-scan-filters"))return;
+  clearTimeout(filterInputTimer);
+  filterInputTimer=setTimeout(render,150);
+});
+document.addEventListener("change",function(e){if(e.target?.closest?.("#actualScannedByRiders .actual-scan-filters")){clearTimeout(filterInputTimer);render()}});
 document.addEventListener("click",function(e){
   if(e.target?.closest?.("#actualScannedRiderBody .actual-scan-town-dropdown"))return;
   const row=e.target?.closest?.("#actualScannedRiderBody tr[data-rider-key]");

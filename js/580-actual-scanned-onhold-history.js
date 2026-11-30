@@ -45,11 +45,26 @@
   function compact(value) {
     return String(value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
   }
+  // Normalise each distinct column name once; headers repeat on every row.
+  const compactCache = new Map();
+  function compactCached(name) {
+    let cached = compactCache.get(name);
+    if (cached === undefined) {
+      cached = compact(name);
+      if (compactCache.size > 5000) compactCache.clear();
+      compactCache.set(name, cached);
+    }
+    return cached;
+  }
   function field(row, aliases) {
     const keys = Object.keys(row || {});
     for (const alias of aliases) {
-      const wanted = compact(alias);
-      const found = keys.find(name => compact(name) === wanted && String(row[name] ?? "").trim() !== "");
+      const wanted = compactCached(alias);
+      let found = "";
+      for (let i = 0; i < keys.length; i++) {
+        const name = keys[i];
+        if (compactCached(name) === wanted && String(row[name] ?? "").trim() !== "") { found = name; break; }
+      }
       if (found) return String(row[found]).trim();
     }
     return "";
@@ -390,7 +405,36 @@
   function captureRows(rows) {
     return persistRecords(collectRows(rows));
   }
+  // Rendering used to re-scan every parcel row (plus every saved batch) each time.
+  // Data changes announce themselves through "badoc:parcel-data-updated", which still
+  // forces a full capture; a plain re-render skips it while the input arrays are unchanged.
+  let lastCaptureSignature = null;
+  function captureSignature() {
+    const rows = typeof getParcelCountRows === "function" ? getParcelCountRows() : [];
+    const exportRows = Array.isArray(window.__badocOnholdExportRows) ? window.__badocOnholdExportRows : [];
+    const batchList = typeof batches !== "undefined" && Array.isArray(batches) ? batches : [];
+    return {
+      rows, rowsLength: Array.isArray(rows) ? rows.length : -1,
+      exportRows, exportLength: exportRows.length,
+      batchList, batchLength: batchList.length,
+      batchRows: batchList.map(batch => Array.isArray(batch?.rows) ? batch.rows : null),
+      lengths: batchList.map(batch => Array.isArray(batch?.rows) ? batch.rows.length : -1)
+    };
+  }
+  function sameCaptureSignature(a, b) {
+    if (!a || !b) return false;
+    if (a.rows !== b.rows || a.rowsLength !== b.rowsLength) return false;
+    if (a.exportRows !== b.exportRows || a.exportLength !== b.exportLength) return false;
+    if (a.batchList !== b.batchList || a.batchLength !== b.batchLength) return false;
+    return a.batchRows.every((arr, i) => arr === b.batchRows[i] && a.lengths[i] === b.lengths[i]);
+  }
+  function captureCurrentStateIfChanged() {
+    const signature = captureSignature();
+    if (sameCaptureSignature(signature, lastCaptureSignature)) return Promise.resolve();
+    return captureCurrentState();
+  }
   function captureCurrentState() {
+    lastCaptureSignature = captureSignature();
     const rows = typeof getParcelCountRows === "function" ? getParcelCountRows() : [];
     const all = Array.isArray(rows) ? rows.slice() : [];
     if (Array.isArray(window.__badocOnholdExportRows)) all.push(...window.__badocOnholdExportRows);
@@ -901,7 +945,7 @@
     // the history module then restores values that exist only in OnHold history.
     const savedFilters = selectedFilters();
     // Save the old snapshot before the main message handler can replace it.
-    captureCurrentState();
+    captureCurrentStateIfChanged();
     if (baseRender) baseRender();
     if (!baseGetData || !historyReady) return;
     try {
